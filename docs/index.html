@@ -762,6 +762,62 @@
       margin-top: 8px;
     }
 
+    .companion-installs {
+      align-self: stretch;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .companion-installs h3 {
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    .companion-installs p {
+      font-size: 16px;
+    }
+
+    .companion-installs details {
+      border-bottom: 1px solid var(--primary-active);
+    }
+
+    .companion-installs summary {
+      color: var(--on-primary);
+      cursor: pointer;
+      min-height: 44px;
+      padding: 10px 0;
+    }
+
+    .companion-installs summary:focus-visible {
+      outline: 2px solid var(--on-primary);
+      outline-offset: 2px;
+    }
+
+    .companion-installs .install-command {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin: 8px 0 12px;
+      padding: 12px 16px;
+    }
+
+    .companion-installs pre {
+      min-width: 0;
+      font: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .companion-installs button {
+      flex: none;
+      font: inherit;
+    }
+
+    .companion-installs .copy-status {
+      display: block;
+      margin: 0;
+    }
+
     .mt-4 { margin-top: 4px; }
     .mt-8 { margin-top: 8px; }
 
@@ -1112,8 +1168,7 @@
 
 <span class="comment"># Adapted skills, no native hook registration</span>
 <span class="comment"># Native plugins: /plugin install from the official marketplace</span>
-<span class="comment"># Direct upstream skills:</span>
-<span class="comment">$</span> <span class="keyword">npx skills add anthropics/claude-plugins-official</span>
+<span class="comment"># Optional companion installs: see Get started below</span>
 
 <span class="comment"># Collection includes:</span>
 feature-dev/          code-review/          commit-commands/
@@ -1168,7 +1223,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
           </div>
           <div class="feature-text">
             <div class="title-md">Install in one command</div>
-            <p>Install this collection with one command. Upstream skills need their own upstream install.</p>
+            <p>Add the adapted skills with one command. Install upstream companions only for the workflows you use.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-1">
@@ -1351,7 +1406,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
   <section class="cta-band" id="get-started">
     <div class="cta-inner">
       <h2 class="animate-in">Get started</h2>
-      <p class="animate-in delay-1">Install the adapted skills with one command. Skills the official repo already ships, and native plugin integrations, come from upstream.</p>
+      <p class="animate-in delay-1">Install the adapted skills in your workspace. You don’t need the official skill collection to get started.</p>
       <div class="install-command animate-in delay-2">
         <span>npx skills add mhenke/claude-code-unplugged</span>
         <button id="copyBtn" aria-label="Copy command" aria-describedby="copy-status">
@@ -1362,15 +1417,63 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
         </button>
       </div>
       <p id="copy-status" class="copy-status" role="status"></p>
-      <p class="animate-in delay-2 cta-note">Skills the official repo already ships — plus the component and rule-writing skills that <code>plugin-dev</code> and <code>hookify</code> point to — install from the official repository. The rule-writing skill is named <code>writing-hookify-rules</code> upstream:</p>
-      <div class="install-command animate-in delay-3 mt-4">
-        <span>npx skills add anthropics/claude-plugins-official</span>
-      </div>
-      <p class="animate-in delay-3 cta-note">For native Claude Code plugins — slash commands, agents, and hooks that actually run:</p>
+      <section class="companion-installs" aria-labelledby="upstream-companions">
+        <h3 id="upstream-companions">Optional upstream companion skills</h3>
+        <p>Choose the guides or workflows you need from Anthropic’s official repository. Omit any skill names you don’t want to install.</p>
+        <details>
+          <summary><code>plugin-dev</code>: component guides</summary>
+          <div class="install-command">
+            <pre><code>npx skills add anthropics/claude-plugins-official \
+  --skill agent-development command-development hook-development \
+    mcp-integration plugin-settings plugin-structure skill-development</code></pre>
+            <button type="button" aria-label="Copy plugin-dev companion install command">Copy</button>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </details>
+        <details>
+          <summary><code>hookify</code>: rule writing</summary>
+          <div class="install-command">
+            <pre><code>npx skills add anthropics/claude-plugins-official \
+  --skill writing-hookify-rules</code></pre>
+            <button type="button" aria-label="Copy hookify companion install command">Copy</button>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </details>
+        <details>
+          <summary><code>claude-md-management</code>: instruction file audits</summary>
+          <div class="install-command">
+            <pre><code>npx skills add anthropics/claude-plugins-official \
+  --skill claude-md-improver</code></pre>
+            <button type="button" aria-label="Copy claude-md-management companion install command">Copy</button>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </details>
+        <details>
+          <summary><code>math-proof</code>: proof workflows</summary>
+          <p>Use the native plugin to run <code>siege</code> with its judge and worker subagents.</p>
+          <div class="install-command">
+            <pre><code>npx skills add anthropics/claude-plugins-official \
+  --skill solo siege</code></pre>
+            <button type="button" aria-label="Copy math-proof companion install command">Copy</button>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </details>
+        <details>
+          <summary><code>champion-kit</code>: adoption workflows</summary>
+          <p>Workflows that call <code>repo-scout</code> still need that subagent registered with the host.</p>
+          <div class="install-command">
+            <pre><code>npx skills add anthropics/claude-plugins-official \
+  --skill climb faq hackathon maturity office-hours patterns routines</code></pre>
+            <button type="button" aria-label="Copy champion-kit companion install command">Copy</button>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </details>
+      </section>
+      <p class="animate-in delay-3 cta-note">For native slash commands, subagents, or automatic hooks, install the official plugin in Claude Code. For example:</p>
       <div class="install-command animate-in delay-4 mt-4">
         <span>/plugin install security-guidance@claude-plugins-official</span>
       </div>
-      <p class="animate-in delay-4 cta-note">Installing a skill does not register hooks or guarantee LLM reviews, and does not remove previously installed copies. Check stale local skills yourself.</p>
+      <p class="animate-in delay-4 cta-note">Skill installs don’t register those hooks or subagents. If an older release left copies of upstream skills in your workspace, remove those copies before reinstalling.</p>
       <p class="animate-in delay-4 cta-note">Already installed? Update with:</p>
       <div class="install-command animate-in delay-4 mt-4">
         <span>npx skills update</span>
