@@ -9,7 +9,7 @@ decisions. Use these terms exactly — don't substitute "component," "service,"
 ### Module
 Anything with an interface and an implementation. Scale-agnostic — applies
 equally to a single function (`gates.buildGate`), a lib module
-(`scripts/lib/files.js`), a pipeline stage (`scripts/pipeline/copy-direct.js`),
+(`scripts/lib/files.js`), a pipeline stage (`scripts/pipeline/merge-commands.js`),
 or the entire extraction pipeline.
 
 In this project's code:
@@ -95,10 +95,10 @@ A concrete thing that satisfies an interface at a seam. Describes *role* (what
 slot it fills), not substance (what's inside).
 
 Adapters in this project:
-- Each pipeline stage module is an adapter for a source asset format. The
-  `run(sourceDir, targetDir)` interface is satisfied by each stage differently:
-  `copy-direct` copies with normalization, `merge-commands` merges 8 plugins,
-  `output-styles` extracts from hooks.
+- Each pipeline stage module adapts a source asset format. The orchestrator
+  calls each stage with `(sourceDir, targetDir)`: `merge-commands` merges
+  plugin commands and agents, while `output-styles` extracts guidance from
+  hooks.
 - Each skill is an adapter for a human user's intent. The `npx skills add`
   interface surfaces behaviour through SKILL.md instructions.
 - In tests, a mock filesystem (using `fs` stubs) is an adapter for the real
@@ -192,7 +192,7 @@ generalized stage rather than an ad-hoc script.
 | Module Type | Example | Interface | Implementation |
 |---|---|---|---|
 | Shared lib | `scripts/lib/platform.js` | `cleanAndNeutralize(text)`, `findNeutralityViolations(text, filePath)` | 73 lines of regex patterns and string transforms |
-| Pipeline stage | `scripts/pipeline/copy-direct.js` | `run(sourceDir, targetDir, shared), getReverseMapping()` | Directory walking, frontmatter normalization, file copying |
-| Orchestrator | `scripts/extract.js` | Sequential invocation of 5 stages | Pipeline wiring, not business logic |
+| Pipeline stage | `scripts/pipeline/merge-commands.js` | `mergeCommandsAndAgents(sourceDir, targetDir)` | Combining command and agent instructions |
+| Orchestrator | `scripts/extract.js` | Sequential invocation of 4 stages | Pipeline wiring, not business logic |
 | Test module | `scripts/test/lib/platform.test.js` | 8 test cases exercising exported functions | Assertions against known text patterns |
 | Skill | `skills/security-guidance/` | SKILL.md frontmatter + instruction body | scripts/ + .claude-plugin/ resources |

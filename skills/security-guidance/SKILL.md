@@ -1,229 +1,69 @@
 ---
 name: security-guidance
-description: Security warnings, patterns scanner, and LLM diff security reviews
+description: On-demand security review checklist and pattern scanner for edited code
 ---
 
 # Security Guidance
 
-# security-guidance
+On-demand security review for code you are writing: a checklist plus a bundled pattern scanner you run against the exact content you changed. This skill does not install, register, or trigger any hook or background review.
 
-Security review for Claude-generated code. Three layers:
+## Scope of this portable skill
 
-1. **Pattern warnings** — instant regex-based reminders on `Edit`/`Write` for ~37 known-dangerous patterns (`yaml.load`, `torch.load(weights_only=False)`, `pickle.load` on untrusted data, raw `innerHTML`, hardcoded secrets, etc.).
-2. **LLM diff review** — when Claude finishes a turn, the plugin sends the diff to a fast LLM call (the newest high-capability by default) and feeds high-severity findings back to Claude so it can fix them before you see the response.
-3. **Agentic commit review** — on `git commit`, an SDK-driven reviewer reads related files (`Read`/`Grep`/`Glob`) to trace data flow across the codebase, catching multi-file vulnerabilities pattern matching misses (IDOR, auth bypass, cross-file SSRF).
+Upstream `security-guidance` is a native plugin. Its host hook configuration registers hooks that fire on edits, on prompts, on git commit/push, and when a turn ends, and it calls a model for diff and commit reviews. This distribution copies the plugin's helper scripts under `scripts/` for fidelity, but ships no hook registration and no credentials, so nothing runs unless you invoke it.
 
-Findings cover common web-vulnerability classes — injection, XSS, SSRF, hardcoded secrets, IDOR, auth bypass, unsafe deserialization, and path traversal among others.
+For the automatic pattern warnings, diff review, and commit review, install and use the official plugin:
+[security-guidance](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/security-guidance).
 
-## Install
+## Review checklist
 
-```
-/plugin install security-guidance@claude-plugins-official
-```
+Before you finish a change, inspect the diff for these classes and fix or justify each hit:
 
-Marketplace ships enabled by default in coding assistant — no setup beyond having the CLI itself.
+- **Secrets**: hardcoded API keys, passwords, tokens, private keys, committed `.env` values.
+- **Injection**: SQL/ORM queries built by string concatenation; shell commands built from input (`os.system`, `subprocess(..., shell=True)`, `exec`); `eval` or `new Function`.
+- **XSS and HTML sinks**: `innerHTML`, `dangerouslySetInnerHTML`, `document.write`, unescaped interpolation into HTML.
+- **Deserialization**: `pickle.load`/`pickle.loads`, `yaml.load`/`yaml.unsafe_load`/`yaml.full_load` (use `safe_load`), `torch.load(weights_only=False)`, native unserialize on untrusted data.
+- **Paths**: input joined into filesystem paths without normalization or allowlisting (traversal, archive slip), `open()` on a request-controlled name.
+- **Auth and access control**: missing server-side authorization, object IDs trusted from the client (IDOR), auth bypass in new routes/handlers, overly broad CORS or cookie flags.
+- **SSRF**: server-side requests to user-supplied URLs without scheme/host allowlisting; redirects followed into private ranges.
+- **Cryptography**: home-grown crypto, ECB mode, static IVs, non-cryptographic randomness for tokens, MD5/SHA-1 for passwords.
+- **Runtime toggles**: debug mode, disabled TLS verification, wildcard permissions, world-writable files.
+- **Logging and privacy**: secrets or personal data written to logs.
 
-## Prerequisites
+For each item you cannot fix, record why it is safe (constant input, server-side allowlist, already authenticated) in the change or the review output.
 
-- coding assistant CLI ≥ v2.1.144
-- Python 3.8+ on `PATH` (`python3`, `python`, or `py -3` — the plugin picks the first that works)
-- Credentials for the LLM reviews: your coding assistant sign-in (a Claude apps gateway sign-in needs coding assistant 2.1.195 or later), an API key, or 3P provider config (see [Credentials](#credentials))
+## Running the bundled pattern scanner
 
-## Configuration
+`scripts/security_reminder_hook.py` is the plugin's hook entry point: it reads exactly one JSON event from stdin and writes a JSON result to stdout. It is not a file-path CLI, and with no stdin it exits 0 without scanning anything — a bare `python3 scripts/security_reminder_hook.py` proves nothing.
 
-All configuration is via environment variables. None are required for default behavior.
-
-### Selecting a model
-
-By default both reviews run on the newest Claude high-capability, and move to the next one when it is released — there is no model version to bump:
-
-- The plugin asks your API endpoint (`GET /v1/models`) which high-capability models it serves and uses the newest. The answer is cached for a day in the plugin's state directory.
-- A diff review call that fails is retried on the newest standard the endpoint lists.
-- If the endpoint can't answer, the diff review uses `claude-opus-5-5` (retrying on `claude-sonnet-5-5`), and the agentic commit reviewer uses coding assistant's `high-capability` alias. When it does use the listed high-capability, the agentic commit reviewer runs at medium effort unless you set `CLAUDE_CODE_EFFORT_LEVEL`.
-- The agentic commit reviewer runs through your installed coding assistant. Every review in a session signed in to a Claude apps gateway with `/login` also does, and they use coding assistant's `high-capability` and `standard` aliases. On Bedrock, Vertex, and Foundry reviews use those aliases too, through the copy of coding assistant bundled with the Agent SDK, or `SG_AGENTIC_CLI_PATH` if set. On Windows the agentic commit reviewer runs through the bundled copy too, unless `SG_AGENTIC_CLI_PATH` is set. Where the Agent SDK has no bundled copy for Windows, those reviews run through `~\.local\bin\claude.exe`, or else a `claude.exe` on `PATH`; if there is neither, set `SG_AGENTIC_CLI_PATH`. If you set `ANTHROPIC_DEFAULT_OPUS_MODEL`, the agentic commit reviewer uses the `high-capability` alias so that setting applies. On a gateway that alias may name an older high-capability than the newest one.
-- The first session installs the Agent SDK with `pip` into `~/.agent/security/`. If that fails, the plugin tries again after 10 minutes and doubles the wait after each failure, up to 4 hours (an hour if `pip` ran out of time, a day if it was killed). Once the cause is fixed, delete `agent-sdk-venv.failed`, `agent-sdk-venv.timeout` and `agent-sdk-venv.cooldown` in that folder, if they are there, to have it tried again in the next session.
-
-To pin a model, or to use a cheaper one:
+From the project root, set `SKILL_DIR` to the installed security-guidance skill directory and `FILE` to the file to review. Then send its current contents as a Write-shaped event:
 
 ```bash
-# 1P / gateway: a canonical model id
-SECURITY_REVIEW_MODEL=claude-opus-5-5
-
-# Bedrock: use the inference-profile id
-SECURITY_REVIEW_MODEL=us.anthropic.agent-opus-5-5
-
-# Vertex / Foundry: the provider's model id
-SECURITY_REVIEW_MODEL=claude-opus-5-5
+FILE=src/app.py
+python3 - "$FILE" <<'PY' | ENABLE_CODE_SECURITY_REVIEW=0 python3 "$SKILL_DIR/scripts/security_reminder_hook.py"
+import json, sys, uuid
+path = sys.argv[1]
+print(json.dumps({
+    "session_id": "manual-review-" + uuid.uuid4().hex,
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {"file_path": path, "content": open(path, encoding="utf-8").read()},
+    "cwd": ".",
+}))
+PY
 ```
 
-`SECURITY_REVIEW_MODEL` controls the LLM diff review. `SG_AGENTIC_MODEL` (same syntax) controls the agentic commit reviewer.
+For a single edit, send only the added text: set `"tool_name": "Edit"` and `"tool_input"` to `{"file_path": path, "new_string": "<added lines>"}`.
 
-### Credentials
+When a warning is emitted, stdout is a JSON object whose `hookSpecificOutput.additionalContext` holds its text. No output means no warning was emitted, not that the code is secure: rules may be disabled, filtered, or unable to detect the problem. Exit status is 0 either way. Requires Python 3.8+.
 
-The pattern warnings need no credentials. The LLM reviews (the diff review on Stop and the commit/push reviewer) use the first of these that applies:
+The rules cover, among others: hardcoded secrets and credentials, SQL and shell injection, raw `innerHTML`, unsafe `yaml`/`pickle` deserialization, unsafe `torch.load`, path traversal, weak crypto, and insecure session settings.
 
-- **A cloud provider (Bedrock, Vertex, Foundry, or Claude Platform on AWS)** — if coding assistant is configured for one, reviews run through coding assistant with that provider config.
-- **Signed in to a Claude apps gateway (`/login`)** — coding assistant passes no sign-in to plugins on a gateway, so reviews run through your installed coding assistant, which uses its own stored sign-in. The plugin never reads that sign-in. As in coding assistant itself, this also applies when an API key is exported, on macOS and Linux, if coding assistant is where the native installer puts it and `SG_AGENTIC_CLI_PATH` is not set. Otherwise the key is used. Without a key, the plugin looks for coding assistant where the native installer puts it: `~/.local/bin/claude` on macOS and Linux, `~\.local\bin\claude.exe` on Windows. For any other install, set `SG_AGENTIC_CLI_PATH` to its full path.
-- **`ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` in the environment** — used as is, against `ANTHROPIC_BASE_URL` if you set one. With no base URL, the commit/push reviewer treats a claude.ai token (`sk-ant-oat`) the way it treats a sign-in, below.
-- **Signed in to coding assistant (`/login`)** — coding assistant passes your sign-in to the plugin's hooks, and reviews use that account. The commit/push reviewer's coding assistant runs on that token alone and does not renew the login you have stored.
+## Limits
 
-coding assistant does not pass your sign-in to plugins in a session started with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_TELEMETRY`, or `DO_NOT_TRACK` set. If no credentials reach the plugin, for that or any other reason, and the plugin cannot review through a Claude apps gateway sign-in, the LLM reviews are skipped and only the pattern warnings run. The plugin tells you so when Claude edits a file in a git repo, at most once a week. Set `ENABLE_CODE_SECURITY_REVIEW=0` if that is what you want; it also hides the notice.
-
-On the default API host, a claude.ai token (`sk-ant-oat`) that arrives as `ANTHROPIC_API_KEY`, for example from an `apiKeyHelper`, is sent as a bearer token. On hosts other than coding assistant, any other `ANTHROPIC_AUTH_TOKEN` is not used without a base URL, because it is meant for a gateway: set `ANTHROPIC_BASE_URL` to that gateway.
-
-On Claude Platform on Google Cloud the LLM reviews do not run, also when an API key or token is set. Only the pattern warnings do, and the plugin tells you so, as above.
-
-### Enabling/disabling layers
-
-| Variable | Default | What it does |
-|---|---|---|
-| `SECURITY_GUIDANCE_DISABLE=1` | unset | Kill switch — disables the entire plugin |
-| `ENABLE_PATTERN_RULES=0` | on | Disable layer 1 (regex pattern warnings) |
-| `ENABLE_CODE_SECURITY_REVIEW=0` | on | Disable all LLM reviews (Stop hook + commit/push) |
-| `ENABLE_STOP_REVIEW=0` | on | Disable only the Stop-hook diff review, keeping commit/push reviews. Useful for multi-agent / shared-worktree setups where another agent can move HEAD between a worker's turns |
-| `ENABLE_COMMIT_REVIEW=0` | on | Disable layer 3 (agentic commit review) |
-| `MAX_COMMIT_REVIEWS_PER_HOUR=<n>` | `20` | The most commit reviews, and separately the most push reviews, that one session runs in a rolling hour. Commits whose folder could not be read off the command, and which were found by what git printed, have a count of their own, with the same limit. A commit or push past the limit still goes through, without a review and without a message; a later push can still review the commit. Must be a whole number; `0` runs none. It counts reviews, not tokens or cost, and does not limit the Stop-hook diff review |
-| `SECURITY_GUIDANCE_PERSIST_SESSIONS=1` | unset | Keep the reviewer's own coding assistant runs as session transcripts (see [Privacy and data handling](#privacy-and-data-handling)) |
-
-### Hook output for other hosts
-
-```bash
-SECURITY_GUIDANCE_PORTABLE_OUTPUT=1   # default: detected
-```
-
-The hooks' JSON output carries two fields that only coding assistant reads (`metrics` and `rewakeSummary`), and the SessionStart hook prints a separate `{"async": ...}` line first. A host that validates hook output against a closed schema rejects them. In portable mode they are left out, so every hook prints one JSON object with only the standard fields (`decision`, `reason`, `systemMessage`, `hookSpecificOutput`), and the SessionStart hook runs to completion before the host continues. It turns on by itself when the host passes `PLUGIN_ROOT` and does not identify itself as coding assistant; set the variable to `1` or `0` to force it either way.
-
-### Higher-recall mode
-
-```bash
-SG_DUAL_OR=on   # default off
-```
-
-Runs two parallel review calls and unions the findings. Catches a few percentage points more vulnerabilities in our testing, at roughly 2× the API cost per review. Most users don't need it.
-
-## Org-specific policies
-
-Drop a `security-guidance.md` in any of:
-
-- `~/.agent/security-guidance.md` — user-wide rules (when `CLAUDE_CONFIG_DIR` is set, the same file in that directory is read too)
-- `<project>/.agent/security-guidance.md` — project rules, intended to be committed
-- `<project>/.agent/security-guidance.local.md` — local overrides, intended to be `.gitignore`'d
-
-The project files keep loading after the session moves to another folder of the project (`cd src`). A `.agent` in the folder it moved to is read too, after the project's. In a linked worktree, that worktree's own files are the project files.
-
-Project files must be regular files: a link there, or a `.agent` folder that is a link, is skipped.
-
-These are loaded and concatenated into the LLM diff review's prompt in the order user → project → project-local. If the combined size exceeds the 8 KB prompt budget, the tail is truncated, so user-wide rules are kept and project-local rules are dropped first. The agentic commit reviewer (layer 3) does not currently read this file. Example:
-
-```markdown
-# Acme security rules
-
-- All SELECTs against the `customers` or `orders` tables MUST go through `db.replica`,
-  never `db.primary`. Primary is for writes only.
-- Background jobs must not use the user-context auth token; they get
-  service-account creds from `jobs.get_service_account()`.
-- Calls to `requests.get(url)` with a user-controlled `url` need
-  the SSRF-allowlist wrapper at `acme.net.safe_request`.
-```
-
-Built-in rules cover common web-vulnerability classes without it — `security-guidance.md` is for things specific to your codebase that the model can't infer.
-
-## Privacy and data handling
-
-The plugin sends data to a model endpoint to perform its reviews. Specifically, each Stop-hook diff review transmits the changed file paths, the diff hunks, and the relevant file contents in the diff; each agentic commit review additionally transmits any files the reviewer pulls in via `Read`/`Grep`/`Glob` while tracing data flow. Your `security-guidance.md` contents (user, project, and local) are appended to the prompt on every review, so don't put secrets in it.
-
-Where that data goes depends on your coding assistant configuration:
-- **Default (Anthropic API / subscription):** sent to `api.anthropic.com` and handled under Anthropic's [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) and [Privacy Policy](https://www.anthropic.com/legal/privacy).
-- **LLM gateway** (`ANTHROPIC_BASE_URL` set to a URL): sent to your gateway URL instead, with the headers in `ANTHROPIC_CUSTOM_HEADERS` (except `anthropic-beta`). The gateway operator's terms apply.
-- **Claude apps gateway, signed in with `/login`:** your installed coding assistant sends the reviews to the gateway, using its own stored sign-in. The plugin never reads the sign-in. The gateway operator's terms apply. When the plugin uses an exported key instead (see [Credentials](#credentials)), the reviews go where that key goes.
-- **3rd-party providers** (Bedrock / Vertex / Foundry / Mantle / Claude Platform on AWS): sent to your configured provider endpoint. The provider's data-handling terms apply (e.g., AWS / GCP / Azure).
-
-The plugin writes its own debug log to `~/.agent/security/log.txt` (override with `SECURITY_GUIDANCE_DEBUG_LOG`). The log contains diffstate metadata, finding categories, the Agent SDK's own warnings and errors, and up to 20 lines of stderr from each coding assistant run the plugin starts for a review (20 in all for each agentic commit review, which starts several runs) — no full file contents or model prompts — and rotates at 1 MB. The log is not uploaded.
-
-The agentic commit reviewer, and every review on a 3rd-party provider, runs an inner coding assistant through the Agent SDK. The plugin starts it with `--no-session-persistence`, so these runs are not saved as session transcripts under `~/.agent/projects/`. Set `SECURITY_GUIDANCE_PERSIST_SESSIONS=1` to keep them, for example to debug a review; a saved transcript contains the full review prompt, including diff hunks, and is removed by coding assistant's normal session cleanup (`cleanupPeriodDays`). A coding assistant older than 2.0.63 does not have the flag; the review then runs without it and is saved as before.
-
-### Usage data
-
-The plugin's hooks report numbers and true/false values about their own work to coding assistant, in the `metrics` field of their output. The plugin sends them nowhere itself. coding assistant can add them to its [usage metrics](https://code.agent.com/docs/en/data-usage#telemetry-services); that page says who receives those. The values cover:
-
-- **Reviews:** whether a review ran or why it was skipped, how long it took, how many files it covered, how many findings and of which severity, tokens, estimated cost, and error codes. When a model call fails, also which network settings were in use (a proxy, a custom CA file, an empty certificate store).
-- **Pattern warnings:** which built-in rules matched, and which were fixed or left at the end of the turn, as numbers. For your own rules, counts, timings and flags for how they are written, never their names or text.
-- **The repository and the turn:** counts, sizes and timings (for example commits, changed and untracked files, files whose name looks like a secret, index entries, size of a diff), how changes relate to Claude's own edits, which kinds of settings that name programs for git the repository has (for example Git LFS or nbstripout), and a sample of Bash calls without a commit or push in them (that there was one, not the command).
-- **The setup:** flags such as "no git repository", "no credentials", "reviews go through a gateway" or "on a WSL drive", the plugin's and Python's versions, other Pythons found, and how the hooks were started and the Agent SDK was installed (result codes, times, and a number from 0 to 999 computed from an install error line).
-
-They hold no code, diffs, prompts, commands, text of findings, file names, paths, URLs or repository names.
-
-coding assistant's metrics are off by default on Bedrock, Vertex, Foundry and Claude Platform on AWS, and `DISABLE_TELEMETRY=1`, `DO_NOT_TRACK=1` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` turns them off elsewhere. With a claude.ai sign-in these variables also stop the LLM reviews (see [Credentials](#credentials)); reviews on an API key, a cloud provider or a Claude apps gateway sign-in keep running. `SECURITY_GUIDANCE_DISABLE=1` stops the plugin's work but not the field. In [portable mode](#hook-output-for-other-hosts) the hooks leave the field out.
-
-### Review usage and cost
-
-The LLM reviews use your API path, so they cost tokens (or subscription usage) on top of your own session. The default reviewer is the newest high-capability model. On the Anthropic API path the diff review on Stop calls the API directly, so it does not appear in coding assistant's own cost figures or transcripts. After each review the plugin writes one line to its debug log:
-
-```
-Review usage: review=stop session=<session id> model=claude-opus-5-5 calls=1 in=31994 out=3250 cache_read=0 cache_write=0 est_cost_usd=0.1930
-```
-
-- `review` is `stop`, `commit` or `push`; `session` is the coding assistant session that triggered it.
-- `calls` counts API requests for the diff review and reviewer runs for the agentic commit/push review, where `model` is the model that was asked for (`high-capability` if the endpoint can't list its models).
-- `est_cost_usd` is an estimate at list prices, not a bill: on a subscription the review counts against your usage limits instead. A trailing `~` means the model had no entry in the plugin's price table and a default rate was used. A review cut short (timeout, session exit) may not be counted.
-- The log rotates at 1 MB, so copy these lines out if you need a longer history.
-
-To spend less, set `SECURITY_REVIEW_MODEL` (diff review) and `SG_AGENTIC_MODEL` (commit/push review) to a cheaper model, or turn reviews off (see [Enabling/disabling layers](#enablingdisabling-layers)).
-
-## Limitations
-
-This is a best-effort assistive tool, not a guarantee. Treat findings as suggestions, not as a substitute for human code review, SAST/DAST, dependency scanning, or pen-testing. The reviewer can miss vulnerabilities, produce false positives, and may behave differently across codebases, languages, and model versions. **No warranty is provided** — use is subject to Anthropic's [Commercial Terms](https://www.anthropic.com/legal/commercial-terms).
-
-## Troubleshooting
-
-**Plugin doesn't seem to fire** — check that `~/.agent/security-guidance.md` (or hook activity) shows in debug logs. Run coding assistant with `--debug-file /tmp/agent/debug.txt` and grep for `security_reminder_hook`. The plugin also writes its own log to `~/.agent/security/log.txt`.
-
-**Looking into one commit review** — set `SECURITY_GUIDANCE_PERSIST_SESSIONS=1` before the run; the reviewer's prompt, tool calls and answer are then kept as session transcripts under `~/.agent/projects/`.
-
-**Review never finds anything** — verify your API path works, and that credentials reach the plugin (see [Credentials](#credentials)): `~/.agent/security/log.txt` says `no API credentials` when they don't. When a commit or push review gets no usable answer from the model, Claude is told once per session for each kind of review and failure (for example "Commit security review did not complete: …"), and the reason is logged. If a commit whose review failed is pushed later from coding assistant, the push review checks it. On 3P providers, if you set `SECURITY_REVIEW_MODEL`, check it is a provider-specific id your account can invoke. On LLM gateways, check the gateway's logs for `POST /v1/messages` traffic from the plugin. In a session signed in to a Claude apps gateway with `/login`, reviews run only when `claude auth status` shows the gateway and that you are logged in. They run through the coding assistant at `~/.local/bin/claude`, where the native installer puts it on macOS and Linux, or on Windows at `~\.local\bin\claude.exe`. For any other install, if no key is set, set `SG_AGENTIC_CLI_PATH` to its full path.
-
-**The log says `git failed`** — git itself failed at the end of a turn. The files that Claude's edit tools wrote are then reviewed at the end of the next turn, but not after four such turns in a row (two where the diff itself failed), nor when the diff took too long. Changes made only by shell commands are not kept.
-
-**Too many false positives** — set `SECURITY_REVIEW_MODEL` to a cheaper model (`claude-sonnet-5-5`) and re-evaluate; if precision is the priority, stay on the default.
-
-**Want to silence a specific finding** — add a comment to the line explaining why it's safe; the LLM reviewer treats inline justifications as exclusions. For systemic exclusions, document them in your `security-guidance.md`.
-
-## Reporting issues
-
-Open an issue on the [security-guidance plugin repo](https://github.com/anthropics/coding-assistant/issues) with:
-- The coding assistant CLI version (`assistant --version`)
-- Provider setup (1P / Bedrock / Vertex / LLM gateway / etc.)
-- A minimal repro diff
-- The relevant section of `~/.agent/security/log.txt`
-
----
-
-## Pre-Execution Verification (PreToolUse)
-
-Before executing commands, creating files, or editing code, you should review your work for common security pitfalls. You can run the built-in python script helper using your bash tool to scan files for dangerous patterns:
-
-```bash
-python3 scripts/security_reminder_hook.py
-```
-
-### Dangerous Patterns Checked
-The pattern rules scanner checks for:
-- Raw `innerHTML` usage (XSS vulnerability)
-- Unsafe yaml/pickle serialization (`yaml.load`, `pickle.load` without restrictions)
-- Unsafe PyTorch model loading (`torch.load(weights_only=False)`)
-- Hardcoded api keys, secrets, and auth credentials
-- SQL injections and shell command injection patterns
-- Path traversal issues and unsafe file path operations
-
----
-
-## Quality Verification Checklist (Stop / PostToolUse)
-
-Upon completing code writing or editing:
-1. Conduct a background review of your diff to check for vulnerability introductions.
-2. If any changes touch critical web interfaces, ensure input validation is applied.
-3. Review database commands to prevent auth bypass or IDOR.
-4. Address or acknowledge any security warnings found during execution.
+- Pattern warnings only see the content you pass. Cross-file data flow (IDOR, auth bypass, SSRF across modules) needs human review or the plugin's agentic commit reviewer.
+- The LLM diff review on turn end, the commit/push review, session baselines, and org policy files are driven by the plugin's registered hooks and are not active here. The bundled modules for them are copies, not a working install.
+- This is best-effort assistive tooling, not a guarantee: expect misses and false positives, and do not treat a clean run as a security sign-off. Keep human review, SAST/DAST, dependency scanning, and pen-testing.
+- The example disables model reviews and SDK bootstrap; it runs local pattern matching and can write local session state.
 
 
 ## 🔒 Pre-Execution Verification Gate

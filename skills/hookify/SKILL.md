@@ -5,7 +5,17 @@ description: Extensible user-configured prompt hooks
 
 # Hookify Extensions
 
-## Overview
+## Using this skill
+
+Installing this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.
+
+## Related upstream skills
+
+These skills are available separately from [the official upstream repository](https://github.com/anthropics/claude-plugins-official) and are not bundled here. Install the ones you need using their upstream names:
+
+- `writing-hookify-rules` (source directory `writing-rules`)
+
+## Upstream plugin overview (reference)
 
 # Hookify Plugin
 

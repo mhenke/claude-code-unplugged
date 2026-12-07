@@ -479,7 +479,7 @@ def interp_reparse_metric(executable=None, base_prefix=None, environ=None, platf
     not a "no". Measurement only, on the SessionStart row. It sizes how many
     sessions start Python through such a link: inside the packaged Claude
     Desktop app, Windows leaks kernel memory on every file opened that way,
-    and each hook starts an interpreter. See anthropics/coding-assistant#96870.
+    and each hook starts an interpreter. See anthropics/claude-code#96870.
 
     No process is started: one lstat per folder on the two paths, up to the
     first link. Where the link points is not followed, and an 8.3 short name

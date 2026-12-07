@@ -272,7 +272,7 @@ is_sdk_compatible() {
 # ...\Microsoft\WindowsApps): starting one starts more than Python. The
 # Python Install Manager's aliases make Windows check the package for an
 # update on each start, and the launcher started the chosen name twice per
-# hook, on every Edit, prompt and Stop. See anthropics/coding-assistant#98929.
+# hook, on every Edit, prompt and Stop. See anthropics/claude-code#98929.
 #
 # So when the name that answers is such an alias and its interpreter is a
 # regular file elsewhere, the hook runs with that file instead, and its path

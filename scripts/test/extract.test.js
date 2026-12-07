@@ -72,27 +72,26 @@ describe('extract.js CLI integration', () => {
     }
   });
 
-  it('extracts skills from mock source with direct skills', () => {
-    const mockPluginsDir = path.join(sourceDir, 'plugins');
-    fs.mkdirSync(path.join(mockPluginsDir, 'my-plugin', 'skills', 'my-skill'), { recursive: true });
+  it('does not republish an upstream skill alongside a synthesized plugin skill', () => {
+    const source = path.join(TMP_DIR, 'upstream-skill-source');
+    const target = path.join(TMP_DIR, 'upstream-skill-target');
+    const plugin = path.join(source, 'plugins', 'commit-commands');
+    fs.mkdirSync(path.join(plugin, 'skills', 'upstream-skill'), { recursive: true });
+    fs.mkdirSync(path.join(plugin, 'commands'), { recursive: true });
+    fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(
-      path.join(mockPluginsDir, 'my-plugin', 'skills', 'my-skill', 'SKILL.md'),
-      '---\nname: my-skill\ndescription: A test skill extracted from Claude Code\nversion: 9.9.9\nlicense: Source license\n---\n\n# My Skill\n\nBody content.',
-      'utf8'
+      path.join(plugin, 'skills', 'upstream-skill', 'SKILL.md'),
+      '---\nname: upstream-skill\ndescription: Already available upstream\n---\n\n# Upstream Skill',
+    );
+    fs.writeFileSync(
+      path.join(plugin, 'commands', 'commit.md'),
+      '---\ndescription: Commit changes\n---\n\nRun `git commit`.',
     );
 
-    const result = execSync(`node "${EXTRACT_SCRIPT}" --source ${sourceDir} --target ${targetDir}`, { stdio: 'pipe' });
-    const output = result.toString();
-    assert.match(output, /Copying direct skill: my-skill/);
-    assert.match(output, /Extraction completed successfully/);
+    execSync(`node "${EXTRACT_SCRIPT}" --source "${source}" --target "${target}"`, { stdio: 'pipe' });
 
-    const destSkillMd = path.join(targetDir, 'skills', 'my-skill', 'SKILL.md');
-    assert.ok(fs.existsSync(destSkillMd));
-    const content = fs.readFileSync(destSkillMd, 'utf8');
-    assert.ok(!content.includes('Claude Code'));
-    assert.ok(content.includes('coding assistant'));
-    assert.ok(!content.includes('version:'));
-    assert.ok(!content.includes('license:'));
+    assert.ok(!fs.existsSync(path.join(target, 'skills', 'upstream-skill')));
+    assert.ok(fs.existsSync(path.join(target, 'skills', 'commit-commands', 'SKILL.md')));
   });
 
   it('merges commands for known plugin configs', () => {

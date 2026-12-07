@@ -5,6 +5,18 @@ description: Development assistance for creating CLI plugins
 
 # Plugin Development Helpers
 
+## Related upstream skills
+
+These skills are available separately from [the official upstream repository](https://github.com/anthropics/claude-plugins-official) and are not bundled here. Install the ones you need using their upstream names:
+
+- `agent-development`
+- `command-development`
+- `hook-development`
+- `mcp-integration`
+- `plugin-settings`
+- `plugin-structure`
+- `skill-development`
+
 ## Overview
 
 # Plugin Development Toolkit

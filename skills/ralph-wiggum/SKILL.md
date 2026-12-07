@@ -5,7 +5,11 @@ description: Iterative feedback loop commands
 
 # Ralph Feedback Loop
 
-## Overview
+## Using this skill
+
+Installing this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.
+
+## Upstream plugin overview (reference)
 
 # Ralph Loop Plugin
 

@@ -9,7 +9,6 @@ const path = require('path');
 const fs = require('fs');
 const cp = require('child_process');
 const { printUsage, parseArgs } = require('./lib/cli');
-const { copyDirectSkills } = require('./pipeline/copy-direct');
 const { mergeCommandsAndAgents } = require('./pipeline/merge-commands');
 const { processOutputStyles } = require('./pipeline/output-styles');
 const { processSecurityGuidance } = require('./pipeline/security-guidance');
@@ -88,7 +87,6 @@ function main() {
   fs.mkdirSync(skillsDestDir, { recursive: true });
 
   const stages = [
-    { name: 'Copying Direct Skills', fn: copyDirectSkills },
     { name: 'Merging Commands and Agents', fn: mergeCommandsAndAgents },
     { name: 'Processing Output Styles', fn: processOutputStyles },
     { name: 'Translating Security Guidance', fn: processSecurityGuidance },

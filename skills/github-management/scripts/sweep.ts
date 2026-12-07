@@ -4,7 +4,7 @@ import { lifecycle, STALE_EXEMPT_LABELS, STALE_UPVOTE_THRESHOLD } from "./issue-
 
 // --
 
-const NEW_ISSUE = "https://github.com/anthropics/coding-assistant/issues/new/choose";
+const NEW_ISSUE = "https://github.com/anthropics/claude-code/issues/new/choose";
 const DRY_RUN = process.argv.includes("--dry-run");
 
 // Each issue marked stale gets a comment, and GitHub limits how fast those can be posted.

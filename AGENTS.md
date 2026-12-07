@@ -7,11 +7,11 @@ A collection of portable agent skills extracted from Anthropic's Claude plugin e
 ## Commands
 
 ```bash
-npm test                              # 21 tests across 3 test suites: validate, generate-manifest, extract
-npm run test:all                      # all 10+ test files (lib tests too)
+npm test                              # CLI integration tests: validate, generate-manifest, extract
+npm run test:all                      # lib and pipeline stage tests
 npm run validate                      # validate all skills (exits 0 on success, 1 on failure)
 npm run check-lock                    # check skills-lock.json staleness
-npm run extract -- --source <path> --target <path> --commit auto --repository <url>   # run 5-stage extraction pipeline
+npm run extract -- --source <path> --target <path> --commit auto --repository <url>   # run 4-stage extraction pipeline
 npm run generate-manifest             # regenerate skills.json from skill directories
 ```
 
@@ -19,8 +19,8 @@ Env vars: `SKILLS_DIR` (override skills path, default `./skills`), `SKILL_VERSIO
 
 ## Architecture
 
-- **`scripts/lib/`** — 7 shared modules: `cli.js`, `context.js`, `files.js`, `frontmatter.js`, `gates.js`, `platform.js`, `skill-md.js`
-- **`scripts/pipeline/`** — 5 sequential extraction stages: `copy-direct` → `merge-commands` → `output-styles` → `security-guidance` → `github-management`
+- **`scripts/lib/`** — 11 shared modules: `cli.js`, `context.js`, `discover-skills.js`, `files.js`, `frontmatter.js`, `gates.js`, `lockfile.js`, `pipeline-registry.js`, `platform.js`, `skill-md.js`, `validate-skill.js`
+- **`scripts/pipeline/`** — 4 sequential extraction stages: `merge-commands` → `output-styles` → `security-guidance` → `github-management`
 - **`scripts/test/`** — Tests per lib module + integration tests for validate/manifest/extract
 - **`sync-plugins.json`** — allowlist of upstream plugins to extract, plus the plugin source (`anthropics/claude-plugins-official`) and scripts source (`anthropics/claude-code`) URLs. Edit this to add or drop a plugin; the sync workflow stages only what it lists.
 
@@ -47,11 +47,16 @@ done
 mv /tmp/stage/plugins/ralph-loop /tmp/stage/plugins/ralph-wiggum   # skill name in merge-commands.js
 cp -r /tmp/upstream-scripts/scripts /tmp/stage/scripts
 
-# 3. Re-extract all skills (auto-detects commit from the staged source)
-node scripts/extract.js --source /tmp/stage --target . \
+# 3. Re-extract into a clean output directory and review the resulting changes
+OUT=$(mktemp -d)
+node scripts/extract.js --source /tmp/stage --target "$OUT" \
   --commit "$(git -C /tmp/upstream-plugins rev-parse HEAD)" \
   --repository https://github.com/anthropics/claude-plugins-official.git \
   --scripts-commit "$(git -C /tmp/upstream-scripts rev-parse HEAD)"
+diff -ru skills/ "$OUT/skills/" || true
+# After reviewing the deletions, replace the generated tree and lockfile.
+rsync -a --delete "$OUT/skills/" skills/
+cp "$OUT/skills-lock.json" skills-lock.json
 
 # 4. Regenerate manifest (reads provenance from skills-lock.json)
 node scripts/generate-manifest.js

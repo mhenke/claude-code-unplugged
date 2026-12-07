@@ -42,12 +42,30 @@ function mergeCommandsAndAgents(sourcePath, skillsDestDir) {
     fs.mkdirSync(destSkillDir, { recursive: true });
 
     let body = `# ${config.title}\n\n`;
+    const hasHooks = fs.existsSync(path.join(pluginPath, 'hooks'));
+    if (hasHooks) {
+      body += `## Using this skill\n\nInstalling this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.\n\n`;
+    }
+
+    const upstreamSkillsDir = path.join(pluginPath, 'skills');
+    if (fs.existsSync(upstreamSkillsDir)) {
+      const upstreamSkills = [];
+      for (const entry of fs.readdirSync(upstreamSkillsDir).sort()) {
+        const skillFile = path.join(upstreamSkillsDir, entry, 'SKILL.md');
+        if (!fs.existsSync(skillFile)) continue;
+        const name = parseSkillFrontmatter(fs.readFileSync(skillFile, 'utf8')).name || entry;
+        upstreamSkills.push(name === entry ? `- \`${name}\`` : `- \`${name}\` (source directory \`${entry}\`)`);
+      }
+      if (upstreamSkills.length) {
+        body += `## Related upstream skills\n\nThese skills are available separately from [the official upstream repository](https://github.com/anthropics/claude-plugins-official) and are not bundled here. Install the ones you need using their upstream names:\n\n${upstreamSkills.join('\n')}\n\n`;
+      }
+    }
 
     // Try reading README.md of the plugin
     const readmePath = path.join(pluginPath, 'README.md');
     if (fs.existsSync(readmePath)) {
       const readme = fs.readFileSync(readmePath, 'utf8');
-      body += `## Overview\n\n${readme.trim()}\n\n`;
+      body += `## ${hasHooks ? 'Upstream plugin overview (reference)' : 'Overview'}\n\n${readme.trim()}\n\n`;
     } else {
       body += `${config.defaultDesc}.\n\n`;
     }
