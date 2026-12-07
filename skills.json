@@ -1,13 +1,13 @@
 {
   "name": "claude-code-unplugged",
-  "description": "Portable agent skills, workflows, and automation patterns extracted from Claude Code. Platform-neutral SKILL.md format.",
+  "description": "Portable agent skills, workflows, and automation patterns extracted from the Claude plugin ecosystem. Platform-neutral SKILL.md format.",
   "skills": [
     {
       "name": "agent-development",
       "description": "This skill should be used when the user asks to \"create an agent\", \"add an agent\", \"write a subagent\", \"agent frontmatter\", \"when to use description\", \"agent examples\", \"agent tools\", \"agent colors\", \"autonomous agent\", or needs guidance on agent structure, system prompts, triggering conditions, or agent development best practices for coding assistant plugins.",
       "path": "skills/agent-development",
       "version": "0.1.0",
-      "bodyLength": 10005
+      "bodyLength": 10739
     },
     {
       "name": "agent-sdk-dev",
@@ -15,13 +15,6 @@
       "path": "skills/agent-sdk-dev",
       "version": "0.1.0",
       "bodyLength": 24935
-    },
-    {
-      "name": "claude-opus-4-5-migration",
-      "description": "Migrate prompts and code from Claude Sonnet 4.0, Sonnet 4.5, or Opus 4.1 to Opus 4.5. Use when the user wants to update their codebase, prompts, or API calls to use Opus 4.5. Handles model string updates and prompt adjustments for known Opus 4.5 behavioral differences. Does NOT migrate Haiku 4.5.",
-      "path": "skills/claude-opus-4-5-migration",
-      "version": "0.1.0",
-      "bodyLength": 4377
     },
     {
       "name": "code-review",
@@ -35,7 +28,7 @@
       "description": "This skill should be used when the user asks to \"create a slash command\", \"add a command\", \"write a custom command\", \"define command arguments\", \"use command frontmatter\", \"organize commands\", \"create command with file references\", \"interactive command\", \"use AskUserQuestion in command\", or needs guidance on slash command structure, YAML frontmatter fields, dynamic arguments, bash execution in commands, user interaction patterns, or command development best practices for coding assistant.",
       "path": "skills/command-development",
       "version": "0.1.0",
-      "bodyLength": 18668
+      "bodyLength": 18956
     },
     {
       "name": "commit-commands",
@@ -63,7 +56,7 @@
       "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
       "path": "skills/frontend-design",
       "version": "0.1.0",
-      "bodyLength": 7961
+      "bodyLength": 9074
     },
     {
       "name": "github-management",
@@ -84,7 +77,7 @@
       "description": "Extensible user-configured prompt hooks",
       "path": "skills/hookify",
       "version": "0.1.0",
-      "bodyLength": 30643
+      "bodyLength": 30784
     },
     {
       "name": "learning-output-style",
@@ -98,21 +91,21 @@
       "description": "This skill should be used when the user asks to \"add MCP server\", \"integrate MCP\", \"configure MCP in plugin\", \"use .mcp.json\", \"set up Model Context Protocol\", \"connect external service\", mentions \"PLUGIN_ROOT with MCP\", or discusses MCP server types (SSE, stdio, HTTP, WebSocket). Provides comprehensive guidance for integrating Model Context Protocol servers into coding assistant plugins for external tool and service integration.",
       "path": "skills/mcp-integration",
       "version": "0.1.0",
-      "bodyLength": 11947
+      "bodyLength": 11958
     },
     {
       "name": "plugin-dev",
       "description": "Development assistance for creating CLI plugins",
       "path": "skills/plugin-dev",
       "version": "0.1.0",
-      "bodyLength": 46240
+      "bodyLength": 46399
     },
     {
       "name": "plugin-settings",
       "description": "This skill should be used when the user asks about \"plugin settings\", \"store plugin configuration\", \"user-configurable plugin\", \".local.md files\", \"plugin state files\", \"read YAML frontmatter\", \"per-project plugin settings\", or wants to make plugin behavior configurable. Documents the .agent/plugin-name.local.md pattern for storing plugin-specific configuration with YAML frontmatter and markdown content.",
       "path": "skills/plugin-settings",
       "version": "0.1.0",
-      "bodyLength": 11623
+      "bodyLength": 11619
     },
     {
       "name": "plugin-structure",
@@ -126,28 +119,28 @@
       "description": "Comprehensive code review toolkit",
       "path": "skills/pr-review-toolkit",
       "version": "0.1.0",
-      "bodyLength": 43723
+      "bodyLength": 41312
     },
     {
       "name": "ralph-wiggum",
       "description": "Iterative feedback loop commands",
       "path": "skills/ralph-wiggum",
       "version": "0.1.0",
-      "bodyLength": 10692
+      "bodyLength": 11532
     },
     {
       "name": "security-guidance",
       "description": "Security warnings, patterns scanner, and LLM diff security reviews",
       "path": "skills/security-guidance",
       "version": "0.1.0",
-      "bodyLength": 9116
+      "bodyLength": 22284
     },
     {
       "name": "skill-development",
       "description": "This skill should be used when the user wants to \"create a skill\", \"add a skill to plugin\", \"write a new skill\", \"improve skill description\", \"organize skill content\", or needs guidance on skill structure, progressive disclosure, or skill development best practices for coding assistant plugins.",
       "path": "skills/skill-development",
       "version": "0.1.0",
-      "bodyLength": 22222
+      "bodyLength": 22220
     },
     {
       "name": "writing-rules",
@@ -158,7 +151,8 @@
     }
   ],
   "provenance": {
-    "sourceCommit": "cd7c91013ba4791aaf506b5bd2dadcc4e4bc69de",
-    "sourceRepository": "anthropics/claude-code"
+    "sourceCommit": "47b2221ef66c75c7595190e2271160123894f268",
+    "sourceRepository": "https://github.com/anthropics/claude-plugins-official.git",
+    "scriptsCommit": "cf4609ea088d62d0e7c6b8bf1a5123218a8a3c4a"
   }
 }

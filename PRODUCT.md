@@ -2,7 +2,7 @@
 
 ## Product
 
-Portable agent capabilities extracted from Claude Code, made available for any AI coding assistant ecosystem. A collection of 22+ skills packaged as standard `SKILL.md` files, distributed via `npx skills add`. Zero npm dependencies — pure Node.js (CommonJS), vanilla JS, Markdown.
+Portable agent capabilities extracted from Claude Code, made available for any AI coding assistant ecosystem. A collection of 21+ skills packaged as standard `SKILL.md` files, distributed via `npx skills add`. Zero npm dependencies — pure Node.js (CommonJS), vanilla JS, Markdown.
 
 **Target audience:** Developers using AI coding assistants (Claude Code, Copilot, Gemini CLI, Codex, etc.) who want to extend their capabilities with curated, portable skills. Secondary audience: skill/plugin developers building for the multi-assistant ecosystem.
 

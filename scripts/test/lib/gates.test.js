@@ -72,7 +72,7 @@ describe('gates.js buildGate', () => {
   it('verifies no accidental GATE_BUILDERS overlap with non-gate skills', () => {
     // These skills should NOT have gates
     const nonGateSkills = [
-      'agent-development', 'agent-sdk-dev', 'claude-opus-4-5-migration',
+      'agent-development', 'agent-sdk-dev',
       'command-development', 'explanatory-output-style', 'frontend-design',
       'github-management', 'hook-development', 'learning-output-style',
       'mcp-integration', 'plugin-dev', 'plugin-settings', 'plugin-structure',

@@ -42,7 +42,6 @@ npx skills add mhenke/claude-code-unplugged
 
 ### Automation and sync
 *   [github-management](skills/github-management/SKILL.md): GitHub issue and PR management automation.
-*   [claude-opus-4-5-migration](skills/claude-opus-4-5-migration/SKILL.md): Prompt and API migration to Opus 4.5.
 *   [agent-sdk-dev](skills/agent-sdk-dev/SKILL.md): Agent SDK application guidelines.
 
 ---
@@ -76,11 +75,14 @@ This collection relies on three simple ideas:
 
 ## Contributing
 
-If you want to extract and validate new skills, run:
+Skills are extracted from upstream plugins, never edited by hand. The full
+clone → stage → extract → validate loop is in [AGENTS.md](AGENTS.md); the
+short version:
 ```bash
-node scripts/extract.js --source /path/to/claude-code --target .
+node scripts/extract.js --source /tmp/stage --target . --repository https://github.com/anthropics/claude-plugins-official.git
 node scripts/validate.js
 ```
+The plugins extracted are listed in `sync-plugins.json`.
 
 ---
 

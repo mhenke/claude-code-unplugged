@@ -106,6 +106,7 @@ function generateLockFile(skillsDir, metadata = {}) {
   };
   if (metadata.commit) generated.sourceCommit = metadata.commit;
   if (metadata.repository) generated.sourceRepository = metadata.repository;
+  if (metadata.scriptsCommit) generated.scriptsCommit = metadata.scriptsCommit;
 
   return {
     version: 2,

@@ -102,7 +102,7 @@ const MODEL_TIER_PATTERNS = [
 ];
 
 /** Skills exempt from model-tier neutralization (their content is about specific model versions). */
-const MODEL_TIER_EXEMPT_SKILLS = new Set(['claude-opus-4-5-migration']);
+const MODEL_TIER_EXEMPT_SKILLS = new Set();
 
 /** Known slash commands that should have their leading / stripped in neutralized output */
 const SLASH_COMMANDS = [

@@ -403,7 +403,7 @@ describe('model-tier neutralization', () => {
 
   it('skips model-tier patterns when skillName is exempted', () => {
     const content = 'Migrate from Opus 4.5 to Opus 4.7. Use `sonnet` for balanced work.';
-    const result = cleanAndNeutralize(content, { skillName: 'claude-opus-4-5-migration' });
+    const result = cleanAndNeutralize(content, { skillName: 'exempt-migration', platformExempt: true });
     // Model-tier patterns should be skipped for exempt skills
     assert.ok(result.includes('Opus 4.5'));
     assert.ok(result.includes('Opus 4.7'));
@@ -492,7 +492,7 @@ describe('findNeutralityViolations with model-tier patterns', () => {
 
   it('skips model-tier violations for exempt skill', () => {
     const content = 'Migrate from Opus 4.5 to Opus 4.7. Use `sonnet` for balanced work.';
-    const issues = findNeutralityViolations(content, { skillName: 'claude-opus-4-5-migration' });
+    const issues = findNeutralityViolations(content, { skillName: 'exempt-migration', platformExempt: true });
     // Should NOT flag model-tier violations for exempt skills
     assert.ok(!issues.some(i => i.includes('model tier')));
   });

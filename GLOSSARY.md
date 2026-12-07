@@ -17,9 +17,32 @@ _Same as:_ plugin (legacy Claude Code term), command (when merged into a skill)
 _Not:_ module (see LANGUAGE.md), package (npm)
 
 ### Source (also: Source Asset)
-An original artifact from the Claude Code ecosystem: a plugin directory,
-command definition, hook script, agent persona, or custom script. Sources live
-outside this repo and are the input to the extraction pipeline.
+An original artifact from the Claude plugin ecosystem, living outside this repo
+and consumed by the extraction pipeline: a plugin directory, command
+definition, hook script, agent persona, or script.
+
+_Sources_ are pinned per repository in `sync-plugins.json`:
+- `anthropics/claude-plugins-official` — the **plugin source** (all plugin
+  content: commands, agents, skills, hooks).
+- `anthropics/claude-code` — the **scripts source**, only for the GitHub
+  automation scripts packaged by the `github-management` skill.
+
+_Avoid:_ upstream (ambiguous once there are two), Claude Code repo
+
+### Allowlist (sync-plugins.json)
+The exact set of upstream plugins this repo carries, plus the two source
+repository URLs. Extraction stages read `<source>/plugins/<name>`; a plugin
+absent from the allowlist is never staged, so new upstream plugins require a
+reviewed edit to this file before they can land.
+
+_Avoid:_ whitelist, filter
+
+### Source Commit
+The SHA of the **plugin source**, recorded as `provenance.sourceCommit` in
+`skills.json` and `skills-lock.json`. Its sibling `provenance.scriptsCommit`
+holds the **scripts source** SHA. The sync workflow compares both to their
+upstream HEADs; only when both match is the repo up to date, so a
+`github-management`-only upstream change still triggers a sync.
 
 ### Extraction (also: Extraction Pipeline)
 The process of transforming source assets into portable skills. Implemented by
@@ -50,7 +73,7 @@ different source asset type and lives in `scripts/pipeline/`:
 5. **github-management** — Packages GitHub scripts as a skill
 
 ### Manifest (skills.json)
-The auto-generated index of all 22 skills. Produced by
+The auto-generated index of all 21 skills. Produced by
 `scripts/generate-manifest.js` by scanning `skills/` directories and parsing
 SKILL.md frontmatter. Contains name, description, path, version, bodyLength,
 and optional provenance for each skill.
@@ -70,9 +93,10 @@ checks depending on the skill:
 | `ralph-wiggum` | self-enforced loop instructions |
 
 ### Frontmatter
-The YAML metadata block at the top of every `SKILL.md`. Limited to exactly two
-fields: `name` (slug, matching the directory name) and `description` (plain
-text). Version and source provenance are stored in the manifest, not
+The YAML metadata block at the top of every `SKILL.md`. Limited to three
+fields: `name` (slug, matching the directory name), `description` (plain text),
+and the optional `platformExempt` flag for skills that legitimately name models
+or providers. Version and source provenance are stored in the manifest, not
 frontmatter.
 
 ### Shared Lib
@@ -105,15 +129,15 @@ a porting layer, not a rewrite.
 
 ## Skill Categories (from README)
 
-- **Workflows & Prompt Skills** — frontend-design, commit-commands, code-review,
-  feature-dev, etc.
+- **Workflows & Prompt Skills** — commit-commands, code-review, feature-dev, etc.
+- **Frontend** — frontend-design
 - **Agent Personas & Output Styles** — pr-review-toolkit,
   explanatory-output-style, learning-output-style, ralph-wiggum
 - **Automation & Helper Scripts** — security-guidance, github-management
 - **Plugin & Agent Development** — plugin-dev, plugin-structure, plugin-settings,
   agent-development, hook-development, hookify, command-development,
   skill-development, mcp-integration, writing-rules
-- **Migration & SDK** — claude-opus-4-5-migration, agent-sdk-dev
+- **SDK Development** — agent-sdk-dev
 
 ## Deterministic Prompt Patterns
 

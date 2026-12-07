@@ -55,6 +55,9 @@ if (fs.existsSync(lockPath)) {
       if (lockData.generated.sourceRepository) {
         provenance.sourceRepository = lockData.generated.sourceRepository;
       }
+      if (lockData.generated.scriptsCommit) {
+        provenance.scriptsCommit = lockData.generated.scriptsCommit;
+      }
     }
   } catch (e) {
     console.warn('Warning: Could not parse skills-lock.json for provenance:', e.message);
@@ -64,10 +67,11 @@ if (fs.existsSync(lockPath)) {
 // Environment variables override lockfile values (useful for CI)
 if (process.env.SOURCE_REPOSITORY) provenance.sourceRepository = process.env.SOURCE_REPOSITORY;
 if (process.env.SOURCE_COMMIT) provenance.sourceCommit = process.env.SOURCE_COMMIT;
+if (process.env.SCRIPTS_COMMIT) provenance.scriptsCommit = process.env.SCRIPTS_COMMIT;
 
 const output = {
   name: 'claude-code-unplugged',
-  description: 'Portable agent skills, workflows, and automation patterns extracted from Claude Code. Platform-neutral SKILL.md format.',
+  description: 'Portable agent skills, workflows, and automation patterns extracted from the Claude plugin ecosystem. Platform-neutral SKILL.md format.',
   skills: manifest,
 };
 

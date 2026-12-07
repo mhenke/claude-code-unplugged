@@ -1,12 +1,12 @@
 {
-  "description": "Ralph Wiggum plugin stop hook for self-referential loops",
+  "description": "Ralph Loop plugin stop hook for self-referential loops",
   "hooks": {
     "Stop": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "PLUGIN_ROOT/scripts/stop-hook.sh"
+            "command": "bash \"PLUGIN_ROOT/scripts/stop-hook.sh\""
           }
         ]
       }

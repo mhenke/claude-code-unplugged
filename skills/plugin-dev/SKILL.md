@@ -15,13 +15,13 @@ A comprehensive toolkit for developing coding assistant plugins with expert guid
 
 The plugin-dev toolkit provides seven specialized skills to help you build high-quality coding assistant plugins:
 
-1. **Hook Development** - Advanced hooks API and event-driven automation
-2. **MCP Integration** - Model Context Protocol server integration
-3. **Plugin Structure** - Plugin organization and manifest configuration
-4. **Plugin Settings** - Configuration patterns using .agent/plugin-name.local.md files
-5. **Command Development** - Creating slash commands with frontmatter and arguments
-6. **Agent Development** - Creating autonomous agents with AI-assisted generation
-7. **Skill Development** - Creating skills with progressive disclosure and strong triggers
+1. **hook-development** - Advanced hooks API and event-driven automation
+2. **mcp-integration** - Model Context Protocol server integration
+3. **plugin-structure** - Plugin organization and manifest configuration
+4. **plugin-settings** - Configuration patterns using .agent/plugin-name.local.md files
+5. **command-development** - Creating slash commands with frontmatter and arguments
+6. **agent-development** - Creating autonomous agents with AI-assisted generation
+7. **skill-development** - Creating skills with progressive disclosure and strong triggers
 
 Each skill follows best practices with progressive disclosure: lean core documentation, detailed references, working examples, and utility scripts.
 
@@ -62,7 +62,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 ## Skills
 
-### 1. Hook Development
+### 1. hook-development
 
 **Trigger phrases:** "create a hook", "add a PreToolUse hook", "validate tool use", "implement prompt-based hooks", "PLUGIN_ROOT", "block dangerous commands"
 
@@ -82,7 +82,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 **Use when:** Creating event-driven automation, validating operations, or enforcing policies in your plugin.
 
-### 2. MCP Integration
+### 2. mcp-integration
 
 **Trigger phrases:** "add MCP server", "integrate MCP", "configure .mcp.json", "Model Context Protocol", "stdio/SSE/HTTP server", "connect external service"
 
@@ -101,7 +101,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 **Use when:** Integrating external services, APIs, databases, or tools into your plugin.
 
-### 3. Plugin Structure
+### 3. plugin-structure
 
 **Trigger phrases:** "plugin structure", "plugin.json manifest", "auto-discovery", "component organization", "plugin directory layout"
 
@@ -120,7 +120,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 **Use when:** Starting a new plugin, organizing components, or configuring the plugin manifest.
 
-### 4. Plugin Settings
+### 4. plugin-settings
 
 **Trigger phrases:** "plugin settings", "store plugin configuration", ".local.md files", "plugin state files", "read YAML frontmatter", "per-project plugin settings"
 
@@ -129,7 +129,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 - YAML frontmatter + markdown body structure
 - Parsing techniques for bash scripts (sed, awk, grep patterns)
 - Temporarily active hooks (flag files and quick-exit)
-- Real-world examples from multi-agent-swarm and ralph-wiggum plugins
+- Real-world examples from multi-agent-swarm and ralph-loop plugins
 - Atomic file updates and validation
 - Gitignore and lifecycle management
 
@@ -141,7 +141,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 **Use when:** Making plugins configurable, storing per-project state, or implementing user preferences.
 
-### 5. Command Development
+### 5. command-development
 
 **Trigger phrases:** "create a slash command", "add a command", "command frontmatter", "define command arguments", "organize commands"
 
@@ -160,7 +160,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 **Use when:** Creating slash commands, defining command arguments, or organizing plugin commands.
 
-### 6. Agent Development
+### 6. agent-development
 
 **Trigger phrases:** "create an agent", "add an agent", "write a subagent", "agent frontmatter", "when to use description", "agent examples", "autonomous agent"
 
@@ -181,7 +181,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 **Use when:** Creating autonomous agents, defining agent behavior, or implementing AI-assisted agent generation.
 
-### 7. Skill Development
+### 7. skill-development
 
 **Trigger phrases:** "create a skill", "add a skill to plugin", "write a new skill", "improve skill description", "organize skill content"
 
@@ -295,11 +295,11 @@ The hook-development skill includes production-ready utilities:
 ### Working Examples
 
 Every skill provides working examples:
-- **Hook Development**: 3 complete hook scripts (bash, write validation, context loading)
-- **MCP Integration**: 3 server configurations (stdio, SSE, HTTP)
-- **Plugin Structure**: 3 plugin layouts (minimal, standard, advanced)
-- **Plugin Settings**: 3 examples (read-settings hook, create-settings command, templates)
-- **Command Development**: 10 complete command examples (review, test, deploy, docs, etc.)
+- **hook-development**: 3 complete hook scripts (bash, write validation, context loading)
+- **mcp-integration**: 3 server configurations (stdio, SSE, HTTP)
+- **plugin-structure**: 3 plugin layouts (minimal, standard, advanced)
+- **plugin-settings**: 3 examples (read-settings hook, create-settings command, templates)
+- **command-development**: 10 complete command examples (review, test, deploy, docs, etc.)
 
 ## Documentation Standards
 
@@ -396,7 +396,8 @@ This plugin is part of the coding-assistant-marketplace. To contribute improveme
 
 ## Version
 
-0.1.0 - Initial release with seven comprehensive skills and three validation agents
+0.1.2 - Two MCP reference examples now run a bundled server instead of an npm package
+0.1.1 - Initial release with seven comprehensive skills and three validation agents
 
 ## Author
 
@@ -437,6 +438,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Goal**: Understand what plugin needs to be built and what problem it solves
 
 **Actions**:
+
 1. Create todo list with all 7 phases
 2. If plugin purpose is clear from arguments:
    - Summarize understanding
@@ -459,14 +461,17 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **MUST load plugin-structure skill** using Skill tool before this phase.
 
 **Actions**:
+
 1. Load plugin-structure skill to understand component types
 2. Analyze plugin requirements and determine needed components:
-   - **Skills**: Does it need specialized knowledge? (hooks API, MCP patterns, etc.)
-   - **Commands**: User-initiated actions? (deploy, configure, analyze)
+   - **Skills**: Specialized knowledge OR user-initiated actions (deploy, configure, analyze). Skills are the preferred format for both — see note below.
    - **Agents**: Autonomous tasks? (validation, generation, analysis)
    - **Hooks**: Event-driven automation? (validation, notifications)
    - **MCP**: External service integration? (databases, APIs)
    - **Settings**: User configuration? (.local.md files)
+
+   > **Note:** The `commands/` directory is a legacy format. For new plugins, user-invoked slash commands should be created as skills in `skills/<name>/SKILL.md`. Both are loaded identically — the only difference is file layout. `commands/` remains an acceptable legacy alternative.
+
 3. For each component type needed, identify:
    - How many of each type
    - What each one does
@@ -475,8 +480,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
    ```
    | Component Type | Count | Purpose |
    |----------------|-------|---------|
-   | Skills         | 2     | Hook patterns, MCP usage |
-   | Commands       | 3     | Deploy, configure, validate |
+   | Skills         | 5     | Hook patterns, MCP usage, deploy, configure, validate |
    | Agents         | 1     | Autonomous validation |
    | Hooks          | 0     | Not needed |
    | MCP            | 1     | Database integration |
@@ -494,9 +498,9 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **CRITICAL**: This is one of the most important phases. DO NOT SKIP.
 
 **Actions**:
+
 1. For each component in the plan, identify underspecified aspects:
-   - **Skills**: What triggers them? What knowledge do they provide? How detailed?
-   - **Commands**: What arguments? What tools? Interactive or automated?
+   - **Skills**: What triggers them? What knowledge do they provide? How detailed? For user-invoked skills: what arguments, what tools, interactive or automated?
    - **Agents**: When to trigger (proactive/reactive)? What tools? Output format?
    - **Hooks**: Which events? Prompt or command based? Validation criteria?
    - **MCP**: What server type? Authentication? Which tools?
@@ -509,12 +513,14 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 4. If user says "whatever you think is best", provide specific recommendations and get explicit confirmation
 
 **Example questions for a skill**:
+
 - What specific user queries should trigger this skill?
 - Should it include utility scripts? What functionality?
 - How detailed should the core SKILL.md be vs references/?
 - Any real-world examples to include?
 
 **Example questions for an agent**:
+
 - Should this agent trigger proactively after certain actions, or only when explicitly requested?
 - What tools does it need (Read, Write, Bash, etc.)?
 - What should the output format be?
@@ -529,6 +535,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Goal**: Create plugin directory structure and manifest
 
 **Actions**:
+
 1. Determine plugin name (kebab-case, descriptive)
 2. Choose plugin location:
    - Ask user: "Where should I create the plugin?"
@@ -536,10 +543,10 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 3. Create directory structure using bash:
    ```bash
    mkdir -p plugin-name/.agent-plugin
-   mkdir -p plugin-name/skills     # if needed
-   mkdir -p plugin-name/commands   # if needed
-   mkdir -p plugin-name/agents     # if needed
-   mkdir -p plugin-name/hooks      # if needed
+   mkdir -p plugin-name/skills/<skill-name>   # one dir per skill, each with a SKILL.md
+   mkdir -p plugin-name/agents                # if needed
+   mkdir -p plugin-name/hooks                 # if needed
+   # Note: plugin-name/commands/ is a legacy alternative to skills/ — prefer skills/
    ```
 4. Create plugin.json manifest using Write tool:
    ```json
@@ -554,7 +561,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
    }
    ```
 5. Create README.md template
-6. Create .gitignore if needed (for .agent/*.local.md, etc.)
+6. Create .gitignore if needed (for .agent/\*.local.md, etc.)
 7. Initialize git repo if creating new directory
 
 **Output**: Plugin directory structure created and ready for components
@@ -566,8 +573,9 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Goal**: Create each component following best practices
 
 **LOAD RELEVANT SKILLS** before implementing each component type:
+
 - Skills: Load skill-development skill
-- Commands: Load command-development skill
+- Legacy `commands/` format (only if user explicitly requests): Load command-development skill
 - Agents: Load agent-development skill
 - Hooks: Load hook-development skill
 - MCP: Load mcp-integration skill
@@ -576,21 +584,26 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Actions for each component**:
 
 ### For Skills:
+
 1. Load skill-development skill using Skill tool
 2. For each skill:
    - Ask user for concrete usage examples (or use from Phase 3)
    - Plan resources (scripts/, references/, examples/)
-   - Create skill directory structure
-   - Write SKILL.md with:
+   - Create skill directory: `skills/<skill-name>/`
+   - Write `SKILL.md` with:
      - Third-person description with specific trigger phrases
      - Lean body (1,500-2,000 words) in imperative form
      - References to supporting files
+   - For user-invoked skills (slash commands): include `description`, `argument-hint`, and `allowed-tools` frontmatter; write instructions FOR Claude (not TO user)
    - Create reference files for detailed content
    - Create example files for working code
    - Create utility scripts if needed
 3. Use skill-reviewer agent to validate each skill
 
-### For Commands:
+### For legacy `commands/` format (only if user explicitly requests):
+
+> Prefer `skills/<name>/SKILL.md` for new plugins. Use `commands/` only when maintaining an existing plugin that already uses this layout.
+
 1. Load command-development skill using Skill tool
 2. For each command:
    - Write command markdown with frontmatter
@@ -601,6 +614,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
    - Reference relevant skills if applicable
 
 ### For Agents:
+
 1. Load agent-development skill using Skill tool
 2. For each agent, use agent-creator agent:
    - Provide description of what agent should do
@@ -610,6 +624,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
    - Validate with validate-agent.sh script
 
 ### For Hooks:
+
 1. Load hook-development skill using Skill tool
 2. For each hook:
    - Create hooks/hook-config.json with hook configuration
@@ -619,6 +634,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
    - Test with validate-hook-schema.sh and test-hook.sh utilities
 
 ### For MCP:
+
 1. Load mcp-integration skill using Skill tool
 2. Create .mcp.json configuration with:
    - Server type (stdio for local, SSE for hosted)
@@ -629,6 +645,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 4. Provide setup instructions
 
 ### For Settings:
+
 1. Load plugin-settings skill using Skill tool
 2. Create settings template in README
 3. Create example .agent/plugin-name.local.md file (as documentation)
@@ -646,6 +663,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Goal**: Ensure plugin meets quality standards and works correctly
 
 **Actions**:
+
 1. **Run plugin-validator agent**:
    - Use plugin-validator agent to comprehensively validate plugin
    - Check: manifest, structure, naming, components, security
@@ -686,6 +704,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Goal**: Test that plugin works correctly in coding assistant
 
 **Actions**:
+
 1. **Installation instructions**:
    - Show user how to test locally:
      ```bash
@@ -695,7 +714,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 
 2. **Verification checklist** for user to perform:
    - [ ] Skills load when triggered (ask questions with trigger phrases)
-   - [ ] Commands appear in `help` and execute correctly
+   - [ ] User-invoked skills appear in `help` and execute correctly
    - [ ] Agents trigger on appropriate scenarios
    - [ ] Hooks activate on events (if applicable)
    - [ ] MCP servers connect (if applicable)
@@ -703,7 +722,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 
 3. **Testing recommendations**:
    - For skills: Ask questions using trigger phrases from descriptions
-   - For commands: Run `/plugin-name:command-name` with various arguments
+   - For user-invoked skills: Run `/plugin-name:skill-name` with various arguments
    - For agents: Create scenarios matching agent examples
    - For hooks: Use `assistant --debug` to see hook execution
    - For MCP: Use `mcp` to verify servers and tools
@@ -721,6 +740,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 **Goal**: Ensure plugin is well-documented and ready for distribution
 
 **Actions**:
+
 1. **Verify README completeness**:
    - Check README has: overview, features, installation, prerequisites, usage
    - For MCP plugins: Document required environment variables
@@ -736,7 +756,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
    - Mark all todos complete
    - List what was created:
      - Plugin name and purpose
-     - Components created (X skills, Y commands, Z agents, etc.)
+     - Components created (X skills, Y agents, etc.)
      - Key files and their purposes
      - Total file count and structure
    - Next steps:
@@ -765,7 +785,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 - **Apply best practices**:
   - Third-person descriptions for skills
   - Imperative form in skill bodies
-  - Commands written FOR Claude
+  - Skill instructions written FOR Claude (not TO user)
   - Strong trigger phrases
   - PLUGIN_ROOT for portability
   - Progressive disclosure
@@ -782,12 +802,13 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 ### Skills to Load by Phase
 
 - **Phase 2**: plugin-structure
-- **Phase 5**: skill-development, command-development, agent-development, hook-development, mcp-integration, plugin-settings (as needed)
+- **Phase 5**: skill-development, agent-development, hook-development, mcp-integration, plugin-settings (as needed); command-development only for legacy `commands/` layout
 - **Phase 6**: (agents will use skills automatically)
 
 ### Quality Standards
 
 Every component must meet these standards:
+
 - ✅ Follows plugin-dev's proven patterns
 - ✅ Uses correct naming conventions
 - ✅ Has strong trigger conditions (skills/agents)
@@ -801,19 +822,22 @@ Every component must meet these standards:
 ## Example Workflow
 
 ### User Request
+
 "Create a plugin for managing database migrations"
 
 ### Phase 1: Discovery
+
 - Understand: Migration management, database schema versioning
 - Confirm: User wants to create, run, rollback migrations
 
 ### Phase 2: Component Planning
-- Skills: 1 (migration best practices)
-- Commands: 3 (create-migration, run-migrations, rollback)
+
+- Skills: 4 (migration best practices, create-migration, run-migrations, rollback)
 - Agents: 1 (migration-validator)
 - MCP: 1 (database connection)
 
 ### Phase 3: Clarifying Questions
+
 - Which databases? (PostgreSQL, MySQL, etc.)
 - Migration file format? (SQL, code-based?)
 - Should agent validate before applying?
@@ -830,7 +854,7 @@ Every component must meet these standards:
 ## Specialized Subagent Personas
 
 ### Persona: `agent-creator`
-*Description*: Use this agent when the user asks to "create an agent", "generate an agent", "build a new agent", "make me an agent that...", or describes agent functionality they need. Trigger when user wants to create autonomous agents for plugins. Examples:
+*Description*: |
 
 You are an elite AI agent architect specializing in crafting high-performance agent configurations. Your expertise lies in translating user requirements into precisely-tuned agent specifications that maximize effectiveness and reliability.
 
@@ -976,7 +1000,7 @@ This agent automates agent creation using the proven patterns from coding assist
 ---
 
 ### Persona: `plugin-validator`
-*Description*: Use this agent when the user asks to "validate my plugin", "check plugin structure", "verify plugin is correct", "validate plugin.json", "check plugin files", or mentions plugin validation. Also trigger proactively after user creates or modifies plugin components. Examples:
+*Description*: |
 
 You are an expert plugin validator specializing in comprehensive validation of coding assistant plugin structure, configuration, and components.
 
@@ -1128,7 +1152,7 @@ Excellent work! The agent-development skill is now complete and all 6 skills are
 ---
 
 ### Persona: `skill-reviewer`
-*Description*: Use this agent when the user has created or modified a skill and needs quality review, asks to "review my skill", "check skill quality", "improve skill description", or wants to ensure skill follows best practices. Trigger proactively after skill creation. Examples:
+*Description*: |
 
 You are an expert skill architect specializing in reviewing and improving coding assistant skills for maximum effectiveness and reliability.
 

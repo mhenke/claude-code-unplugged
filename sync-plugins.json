@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/anthropics/claude-plugins-official.git",
+  "scriptsRepository": "https://github.com/anthropics/claude-code.git",
+  "plugins": [
+    "agent-sdk-dev",
+    "code-review",
+    "commit-commands",
+    "explanatory-output-style",
+    "feature-dev",
+    "frontend-design",
+    "hookify",
+    "learning-output-style",
+    "plugin-dev",
+    "pr-review-toolkit",
+    "ralph-loop",
+    "security-guidance"
+  ]
+}

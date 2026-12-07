@@ -7,15 +7,15 @@ description: Iterative feedback loop commands
 
 ## Overview
 
-# Ralph Wiggum Plugin
+# Ralph Loop Plugin
 
 Implementation of the Ralph Wiggum technique for iterative, self-referential AI development loops in coding assistant.
 
-## What is Ralph?
+## What is Ralph Loop?
 
-Ralph is a development methodology based on continuous AI agent loops. As Geoffrey Huntley describes it: **"Ralph is a Bash loop"** - a simple `while true` that repeatedly feeds an AI agent a prompt file, allowing it to iteratively improve its work until completion.
+Ralph Loop is a development methodology based on continuous AI agent loops. As Geoffrey Huntley describes it: **"Ralph is a Bash loop"** - a simple `while true` that repeatedly feeds an AI agent a prompt file, allowing it to iteratively improve its work until completion.
 
-The technique is named after Ralph Wiggum from The Simpsons, embodying the philosophy of persistent iteration despite setbacks.
+This technique is inspired by the Ralph Wiggum coding technique (named after the character from The Simpsons), embodying the philosophy of persistent iteration despite setbacks.
 
 ### Core Concept
 
@@ -178,6 +178,24 @@ Keep trying until success. The loop handles retry logic automatically.
 - One $50k contract completed for $297 in API costs
 - Created entire programming language ("cursed") over 3 months using this approach
 
+## Windows Compatibility
+
+The stop hook uses a bash script that requires Git for Windows to run properly.
+
+**Issue**: On Windows, the `bash` command may resolve to WSL bash (often misconfigured) instead of Git Bash, causing the hook to fail with errors like:
+- `wsl: Unknown key 'automount.crossDistro'`
+- `execvpe(/bin/bash) failed: No such file or directory`
+
+**Workaround**: Edit the cached plugin's `hooks/hook-config.json` to use Git Bash explicitly:
+
+```json
+"command": "\"C:/Program Files/Git/bin/bash.exe\" PLUGIN_ROOT/scripts/stop-hook.sh"
+```
+
+**Location**: `~/.agent/plugins/cache/claude-plugins-official/ralph-wiggum/<hash>/hooks/hook-config.json`
+
+**Note**: Use `Git/bin/bash.exe` (the wrapper with proper PATH), not `Git/usr/bin/bash.exe` (raw MinGW bash without utilities in PATH).
+
 ## Learn More
 
 - Original technique: https://ghuntley.com/ralph/
@@ -190,7 +208,7 @@ Run `help` in coding assistant for detailed command reference and examples.
 ## Commands / Workflows
 
 ### Command: `cancel-ralph`
-*Description*: Cancel active Ralph Wiggum loop
+*Description*: Cancel active Ralph Loop
 
 # Cancel Ralph
 
@@ -208,15 +226,15 @@ To cancel the Ralph loop:
 ---
 
 ### Command: `help`
-*Description*: Explain Ralph Wiggum technique and available commands
+*Description*: Explain Ralph Loop plugin and available commands
 
-# Ralph Wiggum Plugin Help
+# Ralph Loop Plugin Help
 
 Please explain the following to the user:
 
-## What is the Ralph Wiggum Technique?
+## What is Ralph Loop?
 
-The Ralph Wiggum technique is an iterative development methodology based on continuous AI loops, pioneered by Geoffrey Huntley.
+Ralph Loop implements the Ralph Wiggum technique - an iterative development methodology based on continuous AI loops, pioneered by Geoffrey Huntley.
 
 **Core concept:**
 ```bash
@@ -336,7 +354,7 @@ You'll see Ralph:
 ---
 
 ### Command: `ralph-loop`
-*Description*: Start Ralph Wiggum loop in current session
+*Description*: Start Ralph Loop in current session
 
 # Ralph Loop Command
 

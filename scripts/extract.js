@@ -30,6 +30,12 @@ function resolveCommit(commit, sourcePath) {
   return commit;
 }
 
+const DEFAULT_REPOSITORY = 'anthropics/claude-plugins-official';
+
+function resolveRepository(repository) {
+  return repository || process.env.SOURCE_REPOSITORY || DEFAULT_REPOSITORY;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const options = parseArgs(args);
@@ -103,7 +109,8 @@ function main() {
   const lockData = generateLockFile(skillsDestDir, {
     stalenessThresholdDays: 30,
     commit: commit || undefined,
-    repository: 'anthropics/claude-code',
+    repository: resolveRepository(options.repository),
+    scriptsCommit: options.scriptsCommit || undefined,
   });
   const lockPath = path.join(targetPath, 'skills-lock.json');
   fs.writeFileSync(lockPath, JSON.stringify(lockData, null, 2) + '\n', 'utf8');
@@ -112,7 +119,7 @@ function main() {
   console.log('\nExtraction completed successfully!');
 }
 
-module.exports = { main };
+module.exports = { main, resolveRepository };
 
 if (require.main === module) {
   main();

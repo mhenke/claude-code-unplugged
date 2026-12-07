@@ -38,61 +38,111 @@ jobs:
         with:
           node-version: '20'
 
+      # Skills are extracted from anthropics/claude-plugins-official (plugin content);
+      # github-management packages scripts from anthropics/claude-code. Both are pinned
+      # in sync-plugins.json so the source move is one file to edit.
       - name: Check upstream
         id: check
         run: |
-          CURRENT=$(jq -r '.provenance.sourceCommit' skills.json)
-          UPSTREAM_LINE=$(git ls-remote https://github.com/anthropics/claude-code.git HEAD)
-          FULL_HASH=$(echo "$UPSTREAM_LINE" | awk '{print $1}')
-          SHORT_HASH=$(echo "$FULL_HASH" | cut -c1-7)
-          echo "current=$CURRENT"
-          echo "upstream=$SHORT_HASH"
-          echo "upstream_short=$SHORT_HASH" >> "$GITHUB_OUTPUT"
-          echo "upstream_full=$FULL_HASH" >> "$GITHUB_OUTPUT"
-          if [ "$CURRENT" = "$SHORT_HASH" ] && [ "${{ inputs.force }}" != "true" ]; then
+          PLUGINS_REPO=$(jq -r '.repository' sync-plugins.json)
+          SCRIPTS_REPO=$(jq -r '.scriptsRepository' sync-plugins.json)
+          PLUGINS_HASH=$(git ls-remote "$PLUGINS_REPO" HEAD | awk '{print $1}')
+          SCRIPTS_HASH=$(git ls-remote "$SCRIPTS_REPO" HEAD | awk '{print $1}')
+          SHORT_HASH=$(echo "$PLUGINS_HASH" | cut -c1-7)
+          CURRENT=$(jq -r '.provenance.sourceCommit // empty' skills.json)
+          CURRENT_SCRIPTS=$(jq -r '.provenance.scriptsCommit // empty' skills.json)
+          echo "plugins=$PLUGINS_HASH"
+          echo "scripts=$SCRIPTS_HASH"
+          echo "plugins_repo=$PLUGINS_REPO" >> "$GITHUB_OUTPUT"
+          echo "plugins_short=$SHORT_HASH" >> "$GITHUB_OUTPUT"
+          echo "plugins_full=$PLUGINS_HASH" >> "$GITHUB_OUTPUT"
+          echo "scripts_full=$SCRIPTS_HASH" >> "$GITHUB_OUTPUT"
+          if [ "$CURRENT" = "$PLUGINS_HASH" ] && [ "$CURRENT_SCRIPTS" = "$SCRIPTS_HASH" ] && [ "${{ inputs.force }}" != "true" ]; then
             echo "up-to-date=true" >> "$GITHUB_OUTPUT"
-            echo "Up to date with $CURRENT"
+            echo "Up to date with $PLUGINS_HASH"
           else
             echo "up-to-date=false" >> "$GITHUB_OUTPUT"
-            echo "Upstream changed: $CURRENT → $SHORT_HASH"
+            echo "Upstream changed: plugins ${CURRENT:-none} → $PLUGINS_HASH, scripts ${CURRENT_SCRIPTS:-none} → $SCRIPTS_HASH"
           fi
 
-      - name: Clone upstream repository
+      - name: Clone upstream repositories
         if: steps.check.outputs.up-to-date != 'true'
         run: |
-          git clone --depth 1 https://github.com/anthropics/claude-code.git ${{ runner.temp }}/upstream
+          git clone --depth 1 --branch main $(jq -r '.repository' sync-plugins.json) ${{ runner.temp }}/upstream-plugins
+          git clone --depth 1 --branch main $(jq -r '.scriptsRepository' sync-plugins.json) ${{ runner.temp }}/upstream-scripts
+
+      # Manual edits under skills/ are forbidden (see AGENTS.md); re-extraction against
+      # the same upstream commit would silently revert them, so fail loudly instead.
+      - name: Refuse to overwrite hand-edited skills
+        if: steps.check.outputs.up-to-date != 'true'
+        run: node scripts/check-lock-staleness.js
+
+      # Extraction expects plugins at <source>/plugins. Stage only the allowlist so a new
+      # upstream plugin never lands in this repo unreviewed.
+      - name: Stage allowlisted plugins
+        if: steps.check.outputs.up-to-date != 'true'
+        run: |
+          STAGE=${{ runner.temp }}/stage
+          mkdir -p "$STAGE/plugins" "$STAGE/scripts"
+          for plugin in $(jq -r '.plugins[]' sync-plugins.json); do
+            if [ -d "${{ runner.temp }}/upstream-plugins/plugins/$plugin" ]; then
+              cp -r "${{ runner.temp }}/upstream-plugins/plugins/$plugin" "$STAGE/plugins/"
+            elif [ "$plugin" = "ralph-loop" ] && [ -d "${{ runner.temp }}/upstream-plugins/plugins/ralph-wiggum" ]; then
+              cp -r "${{ runner.temp }}/upstream-plugins/plugins/ralph-wiggum" "$STAGE/plugins/"
+            else
+              echo "ERROR: allowlisted plugin '$plugin' not found upstream" >&2
+              exit 1
+            fi
+          done
+          # Plugin directory names must match the skill names merge-commands.js looks up.
+          if [ -d "$STAGE/plugins/ralph-loop" ]; then
+            mv "$STAGE/plugins/ralph-loop" "$STAGE/plugins/ralph-wiggum"
+          fi
+          cp -r "${{ runner.temp }}/upstream-scripts/scripts/." "$STAGE/scripts/"
+          echo "Staged $(ls "$STAGE/plugins" | wc -l) plugins"
 
       - name: Create temp working directory
         if: steps.check.outputs.up-to-date != 'true'
-        run: |
-          mkdir -p ${{ runner.temp }}/sync-output/skills
+        run: mkdir -p ${{ runner.temp }}/sync-output/skills
 
       - name: Run extraction pipeline
         if: steps.check.outputs.up-to-date != 'true'
-        env:
-          SOURCE_REPOSITORY: https://github.com/anthropics/claude-code.git
-          SOURCE_COMMIT: ${{ steps.check.outputs.upstream_full }}
         run: |
           node scripts/extract.js \
-            --source ${{ runner.temp }}/upstream \
-            --target ${{ runner.temp }}/sync-output
+            --source ${{ runner.temp }}/stage \
+            --target ${{ runner.temp }}/sync-output \
+            --commit ${{ steps.check.outputs.plugins_full }} \
+            --repository ${{ steps.check.outputs.plugins_repo }} \
+            --scripts-commit ${{ steps.check.outputs.scripts_full }}
 
-      - name: Verify extraction produced skills
+      - name: Verify extraction produced all allowlisted skills
         if: steps.check.outputs.up-to-date != 'true'
         run: |
+          EXPECTED=$(jq '.plugins | length' sync-plugins.json)
+          MIN=$((EXPECTED + 1))
           SKILL_COUNT=$(find ${{ runner.temp }}/sync-output/skills -name "SKILL.md" | wc -l)
-          echo "Extracted $SKILL_COUNT skills"
-          if [ "$SKILL_COUNT" -lt "20" ]; then
-            echo "ERROR: Expected at least 20 skills, got $SKILL_COUNT"
+          echo "Extracted $SKILL_COUNT skills (expected at least $MIN)"
+          if [ "$SKILL_COUNT" -lt "$MIN" ]; then
             exit 1
           fi
+          # Every allowlisted plugin must have produced its skill.
+          status=0
+          for plugin in $(jq -r '.plugins[]' sync-plugins.json); do
+            skill="${plugin/ralph-loop/ralph-wiggum}"
+            if [ ! -f "${{ runner.temp }}/sync-output/skills/$skill/SKILL.md" ]; then
+              echo "ERROR: no skill produced for allowlisted plugin '$plugin'" >&2
+              status=1
+            fi
+          done
+          exit $status
 
       - name: Generate manifest for extracted skills
         if: steps.check.outputs.up-to-date != 'true'
         env:
           SKILLS_DIR: ${{ runner.temp }}/sync-output/skills
-          SOURCE_REPOSITORY: https://github.com/anthropics/claude-code.git
-          SOURCE_COMMIT: ${{ steps.check.outputs.upstream_full }}
+          SOURCE_REPOSITORY: ${{ steps.check.outputs.plugins_repo }}
+          SOURCE_COMMIT: ${{ steps.check.outputs.plugins_full }}
+          SCRIPTS_COMMIT: ${{ steps.check.outputs.scripts_full }}
         run: |
           node scripts/generate-manifest.js --output ${{ runner.temp }}/sync-output/skills.json
 
@@ -100,8 +150,7 @@ jobs:
         if: steps.check.outputs.up-to-date != 'true'
         env:
           SKILLS_DIR: ${{ runner.temp }}/sync-output/skills
-        run: |
-          node scripts/validate.js
+        run: node scripts/validate.js
 
       - name: Diff extracted output
         id: diff
@@ -129,9 +178,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          PR_NUMBER=$(gh pr list --head "sync/upstream-${{ steps.check.outputs.upstream_short }}" --json number --jq '.[0].number' || echo "none")
+          BRANCH="sync/upstream"
+          PR_NUMBER=$(gh pr list --head "$BRANCH" --json number --jq '.[0].number // empty')
           echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
-          if [ "$PR_NUMBER" != "none" ] && [ -n "$PR_NUMBER" ]; then
+          if [ -n "$PR_NUMBER" ]; then
             echo "Found existing PR #$PR_NUMBER, will update"
           else
             echo "No existing PR found, will create new one"
@@ -142,35 +192,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Git config
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # Switch to dedicated branch
-          SHORT_HASH="${{ steps.check.outputs.upstream_short }}"
-          git checkout -B "sync/upstream-${SHORT_HASH}"
+          BRANCH="sync/upstream"
+          # Recreate the branch from main every run so the PR always shows main → upstream only.
+          git checkout -B "$BRANCH"
 
-          # Copy extracted skills into repo
           rsync -a --delete ${{ runner.temp }}/sync-output/skills/ skills/
           cp ${{ runner.temp }}/sync-output/skills.json skills.json
 
-          # Stage all changes (scoped paths only)
           git add -A skills/ skills.json
 
-          # Check if there are any changes
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
           fi
 
-          # Commit and push
-          git commit -m "chore: sync upstream claude-code ${SHORT_HASH}"
-          git push origin "sync/upstream-${SHORT_HASH}"
+          git commit -m "chore: sync upstream claude-plugins-official ${{ steps.check.outputs.plugins_short }}"
+          git push --force origin "$BRANCH"
 
-          # Build PR body with source link, changes, new/removed skills, and pipeline status
           PR_BODY="## Upstream Sync
 
-          Syncing upstream [anthropics/claude-code@${{ steps.check.outputs.upstream_full }}](https://github.com/anthropics/claude-code/commit/${{ steps.check.outputs.upstream_full }}) into \`claude-code-unplugged\`.
+          Syncing [anthropics/claude-plugins-official@${{ steps.check.outputs.plugins_full }}](https://github.com/anthropics/claude-plugins-official/commit/${{ steps.check.outputs.plugins_full }}) and [anthropics/claude-code@${{ steps.check.outputs.scripts_full }}](https://github.com/anthropics/claude-code/commit/${{ steps.check.outputs.scripts_full }}) into \`claude-code-unplugged\`.
 
           ### Changed Skills
           \`\`\`
@@ -181,21 +225,21 @@ jobs:
           $(cat deleted-skills.txt 2>/dev/null | sed 's/^/- /')
 
           ### Pipeline Status
-          - Extraction: ✅ Complete
-          - Validation: ✅ Passed
-          - Manifest: ✅ Regenerated
+          - Extraction: complete
+          - Validation: passed
+          - Manifest: regenerated
 
           > This PR was automatically generated by the \`Sync Upstream\` workflow."
 
-          # Check for existing PR
           PR_NUMBER="${{ steps.existing-pr.outputs.pr_number }}"
-          if [ "$PR_NUMBER" != "none" ] && [ -n "$PR_NUMBER" ]; then
-            gh pr edit "$PR_NUMBER" --body "$PR_BODY"
+          PR_TITLE="chore: sync upstream claude-plugins-official ${{ steps.check.outputs.plugins_short }}"
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr edit "$PR_NUMBER" --title "$PR_TITLE" --body "$PR_BODY"
           else
             gh pr create \
               --base main \
-              --head "sync/upstream-${SHORT_HASH}" \
-              --title "chore: sync upstream claude-code ${SHORT_HASH}" \
+              --head "$BRANCH" \
+              --title "$PR_TITLE" \
               --body "$PR_BODY"
           fi
 
@@ -204,12 +248,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Labels are optional: `gh issue create` fails the whole step if one is missing.
           gh issue create \
-            --title "upstream-sync: failure — ${{ steps.check.outputs.upstream_short }}" \
-            --label "sync,upstream" \
+            --title "upstream-sync: failure — ${{ steps.check.outputs.plugins_short }}" \
             --body "## Upstream Sync Failure
 
-          **Commit:** anthropics/claude-code@${{ steps.check.outputs.upstream_full }}
+          **Commit:** anthropics/claude-plugins-official@${{ steps.check.outputs.plugins_full }}
           **Workflow Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-          See workflow run logs linked above."
+          See workflow run logs linked above." || echo "could not open failure issue" >&2

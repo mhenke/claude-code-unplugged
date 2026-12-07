@@ -2,7 +2,7 @@
 
 ## Project
 
-A collection of portable agent skills extracted from Claude Code, packaged as standard `SKILL.md` files. Distributable via `npx skills add`. Zero npm dependencies — pure Node.js (CommonJS), vanilla JS, Markdown.
+A collection of portable agent skills extracted from Anthropic's Claude plugin ecosystem, packaged as standard `SKILL.md` files. Distributable via `npx skills add`. Zero npm dependencies — pure Node.js (CommonJS), vanilla JS, Markdown.
 
 ## Commands
 
@@ -11,7 +11,7 @@ npm test                              # 21 tests across 3 test suites: validate,
 npm run test:all                      # all 10+ test files (lib tests too)
 npm run validate                      # validate all skills (exits 0 on success, 1 on failure)
 npm run check-lock                    # check skills-lock.json staleness
-npm run extract -- --source <path> --target <path> --commit auto   # run 5-stage extraction pipeline
+npm run extract -- --source <path> --target <path> --commit auto --repository <url>   # run 5-stage extraction pipeline
 npm run generate-manifest             # regenerate skills.json from skill directories
 ```
 
@@ -22,6 +22,7 @@ Env vars: `SKILLS_DIR` (override skills path, default `./skills`), `SKILL_VERSIO
 - **`scripts/lib/`** — 7 shared modules: `cli.js`, `context.js`, `files.js`, `frontmatter.js`, `gates.js`, `platform.js`, `skill-md.js`
 - **`scripts/pipeline/`** — 5 sequential extraction stages: `copy-direct` → `merge-commands` → `output-styles` → `security-guidance` → `github-management`
 - **`scripts/test/`** — Tests per lib module + integration tests for validate/manifest/extract
+- **`sync-plugins.json`** — allowlist of upstream plugins to extract, plus the plugin source (`anthropics/claude-plugins-official`) and scripts source (`anthropics/claude-code`) URLs. Edit this to add or drop a plugin; the sync workflow stages only what it lists.
 
 ## Invariants
 
@@ -29,25 +30,38 @@ Env vars: `SKILLS_DIR` (override skills path, default `./skills`), `SKILL_VERSIO
 - **skills-lock.json** tracks SHA-256 hashes of all tracked files per skill. Run `npm run check-lock` to verify the skills tree matches the lockfile. This is part of the default CI workflow.
 - **skills.json** provenance (sourceCommit, sourceRepository) is read from `skills-lock.json`, which is written by `extract.js`. Do not edit `skills.json` provenance manually.
 - Extract.js accepts `--commit auto` to auto-detect the source commit SHA from the upstream git repository.
+- **Two upstream sources.** Plugin content (commands, agents, skills, hooks) comes from `anthropics/claude-plugins-official`. `anthropics/claude-code` no longer contains plugins; the CI workflow stages its `scripts/` directory only for the `github-management` skill. `provenance.sourceCommit` always means the plugin source; `provenance.scriptsCommit` is the scripts source SHA, and the sync workflow's freshness check compares both.
 
 ## End-to-end update workflow
 
 ```bash
-# 1. Pull latest upstream
-git -C /path/to/claude-code pull origin main
+# 1. Clone the two upstreams (see sync-plugins.json for the pinned URLs)
+git clone --depth 1 https://github.com/anthropics/claude-plugins-official.git /tmp/upstream-plugins
+git clone --depth 1 https://github.com/anthropics/claude-code.git /tmp/upstream-scripts
 
-# 2. Re-extract all skills (auto-detects commit from source dir)
-node scripts/extract.js --source /path/to/claude-code --target . --commit auto
+# 2. Stage only allowlisted plugins into the extraction layout (<source>/plugins)
+mkdir -p /tmp/stage/plugins
+for p in $(jq -r '.plugins[]' sync-plugins.json); do
+  cp -r "/tmp/upstream-plugins/plugins/$p" /tmp/stage/plugins/
+done
+mv /tmp/stage/plugins/ralph-loop /tmp/stage/plugins/ralph-wiggum   # skill name in merge-commands.js
+cp -r /tmp/upstream-scripts/scripts /tmp/stage/scripts
 
-# 3. Regenerate manifest (reads provenance from skills-lock.json)
+# 3. Re-extract all skills (auto-detects commit from the staged source)
+node scripts/extract.js --source /tmp/stage --target . \
+  --commit "$(git -C /tmp/upstream-plugins rev-parse HEAD)" \
+  --repository https://github.com/anthropics/claude-plugins-official.git \
+  --scripts-commit "$(git -C /tmp/upstream-scripts rev-parse HEAD)"
+
+# 4. Regenerate manifest (reads provenance from skills-lock.json)
 node scripts/generate-manifest.js
 
-# 4. Validate everything
+# 5. Validate everything
 npm test
 node scripts/validate.js
 node scripts/check-lock-staleness.js
 
-# 5. Commit with upstream SHA in message
+# 6. Commit with upstream SHA in message
 git add .
 git commit -m "sync: update from upstream (SHA)"
 ```
