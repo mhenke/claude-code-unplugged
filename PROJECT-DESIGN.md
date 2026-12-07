@@ -4,15 +4,15 @@
 
 ### Mission
 
-Transform Claude Code-specific workflows, skills, commands, and automation patterns into portable assets, distributed exclusively as standard Agent Skills via `npx skills add`.
+Make Claude Code plugin capabilities available as installable Agent Skills when they are not already published as upstream skills. Current coverage is incomplete; native runtime behavior remains with its host.
 
 ---
 
 ## Prime Directive
 
-**Do not alter the behavior of the extracted Claude Code plugins.** The only transformation applied is platform-neutrality — replacing Claude-specific references (`Claude Code` → `coding assistant`, `.claude/` → `.agent/`, `hooks.json` → `hook-config.json`, `${CLAUDE_PLUGIN_ROOT}` → `PLUGIN_ROOT`, slash commands) with tool-agnostic equivalents. Everything else — the logic, structure, prompts, patterns — passes through unchanged.
+Preserve the intent of the upstream assets while combining them and neutralizing host-specific references. A skill is not the native plugin: it cannot assume that host hooks or other automatic behavior are installed.
 
-Plugin behavior is the source of truth. This repo is a porting layer, not a rewrite.
+Upstream remains the source of truth for native plugin behavior.
 
 ---
 
@@ -46,7 +46,7 @@ Identify valuable capabilities, processes, and tools from Claude Code ecosystems
 Convert platform-specific artifacts into portable markdown-based formats.
 
 #### 3. Publish
-Expose capabilities through `npx skills add` to make them instantly installable by Cursor, Claude Code, and other editors.
+Make the adaptations available through `npx skills add` to supported skill hosts; behavior varies by host and model.
 
 ---
 
@@ -88,8 +88,8 @@ The extraction pipeline is a thin orchestrator (`scripts/extract.js`) that deleg
 
 ```
 extract.js (orchestrator, ~100 lines)
-  ├── pipeline/copy-direct.js        — Copy direct skills from plugin skill dirs
   ├── pipeline/merge-commands.js     — Merge commands + agents into unified skills
+  ├── pipeline/code-modernization.js — Package modernization workflows and helpers
   ├── pipeline/output-styles.js      — Extract output style skills
   ├── pipeline/security-guidance.js  — Translate security guidance plugin
   └── pipeline/github-management.js  — Package GitHub management scripts as skill
@@ -127,7 +127,7 @@ examples/
 
 ### Distribution Layer
 Supported target:
-* `npx skills add <owner>/claude-code-unplugged/skills/<skill-name>`
+* `npx skills add mhenke/claude-code-unplugged --skill <skill-name>`
 
 ---
 
@@ -158,8 +158,8 @@ claude-code-unplugged/
 │   │   └── skill-md.js           # SKILL.md writer
 │   │
 │   ├── pipeline/                 # Extraction pipeline stage modules
-│   │   ├── copy-direct.js        # Stage 1: Copy direct skills
-│   │   ├── merge-commands.js     # Stage 2: Merge commands + agents
+│   │   ├── merge-commands.js     # Stage 1: Merge commands + agents
+│   │   ├── code-modernization.js # Stage 2: Modernization workflows
 │   │   ├── output-styles.js      # Stage 3: Output styles
 │   │   ├── security-guidance.js  # Stage 4: Security guidance
 │   │   └── github-management.js  # Stage 5: GitHub management
@@ -181,9 +181,7 @@ claude-code-unplugged/
 │   ├── specs/                    # Finalized specs
 │   └── changes/                  # In-progress change proposals
 │
-└── skills/                       # 22 portable skill directories
-    ├── frontend-design/
-    │   └── SKILL.md
+└── skills/                       # 18 synthesized skill directories
     ├── commit-commands/
     │   └── SKILL.md
     ├── code-review/
@@ -194,7 +192,7 @@ claude-code-unplugged/
     ├── github-management/
     │   ├── SKILL.md
     │   └── scripts/
-    └── ... (16 more)
+    └── ... (14 more)
 ```
 
 ---
@@ -213,12 +211,9 @@ Every skill must:
 
 ---
 
-## Deterministic Prompt-Enforced Hooks
+## Prompt Verification Gates
 
-Since GUI-based coding environments (Cursor, Copilot, VS Code) lack JSON hook runners or interception handlers, we rely on prompt instructions to enforce lifecycle security and workflow constraints. This repository uses the following cognitive patterns:
-
-### 1. Gatekeeper Pattern
-High-severity skills (like `security-guidance`, `code-review`, and `commit-commands`) inject a mandatory XML `<verification_gate>` section immediately before any tool use or code generation. The agent evaluates checklist items (e.g. `secrets`, `input_sanitization`, `paths`) and outputs PASS/FAIL status.
+Some skills include a `<verification_gate>` checklist asking the agent to check conditions before acting. These are prompt instructions, not deterministic enforcement or a replacement for host-registered hooks.
 
 The gate variants are built by `scripts/lib/gates.js` — a config-driven module that maps skill names to their gate templates. Adding a new variant is a single Map entry:
 
@@ -231,11 +226,6 @@ The gate variants are built by `scripts/lib/gates.js` — a config-driven module
 | `hookify` | cognitive scan instructions |
 | `ralph-wiggum` | self-enforced loop instructions |
 
-### 2. Split-Attention Critique Pattern
-To prevent confirmation bias, coding tasks are split: the agent outputs a draft, performs a `<self_critique>` evaluating potential bugs or convention mismatches, and only then produces `<final_code>`.
-
-### 3. Cryptographic Promise Pattern
-In iterative loops (such as `ralph-wiggum`), the agent tracks its current iteration and checks its own output for a `<promise>` XML block. The loop continues self-enforcing via user-prompt cycles until the promise is met or the iteration limit is reached.
 
 ---
 
@@ -245,7 +235,7 @@ The project does not aim to:
 * Recreate Claude Code.
 * Support multiple runtime compilation outputs.
 * Maintain backward-compatible plugin directories for Claude Code installations.
-* Rewrite, improve, or modernize the source plugin logic — only port with neutralization.
+* Claim that a skill install recreates native plugin behavior or automatically registers hooks.
 
 ---
 

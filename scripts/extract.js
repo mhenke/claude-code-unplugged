@@ -9,8 +9,8 @@ const path = require('path');
 const fs = require('fs');
 const cp = require('child_process');
 const { printUsage, parseArgs } = require('./lib/cli');
-const { copyDirectSkills } = require('./pipeline/copy-direct');
 const { mergeCommandsAndAgents } = require('./pipeline/merge-commands');
+const { processCodeModernization } = require('./pipeline/code-modernization');
 const { processOutputStyles } = require('./pipeline/output-styles');
 const { processSecurityGuidance } = require('./pipeline/security-guidance');
 const { processGitHubManagement } = require('./pipeline/github-management');
@@ -88,8 +88,8 @@ function main() {
   fs.mkdirSync(skillsDestDir, { recursive: true });
 
   const stages = [
-    { name: 'Copying Direct Skills', fn: copyDirectSkills },
     { name: 'Merging Commands and Agents', fn: mergeCommandsAndAgents },
+    { name: 'Packaging Code Modernization Skill', fn: processCodeModernization },
     { name: 'Processing Output Styles', fn: processOutputStyles },
     { name: 'Translating Security Guidance', fn: processSecurityGuidance },
     { name: 'Packaging GitHub Management Skill', fn: processGitHubManagement },

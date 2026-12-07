@@ -5,7 +5,7 @@
 
 /**
  * Parse YAML frontmatter from markdown content.
- * Returns an object of key-value pairs. Values have surrounding quotes stripped.
+ * Returns key-value pairs, decoding JSON-quoted values and stripping other surrounding quotes.
  * Returns empty object if no frontmatter delimiters are found.
  * @private
  */
@@ -19,8 +19,15 @@ function parseFrontmatter(content) {
       if (idx !== -1) {
         const key = line.slice(0, idx).trim();
         const val = line.slice(idx + 1).trim();
-        // Remove quotes if present
-        metadata[key] = val.replace(/^["']|["']$/g, '');
+        if (val.startsWith('"') && val.endsWith('"')) {
+          try {
+            metadata[key] = JSON.parse(val);
+          } catch {
+            metadata[key] = val.slice(1, -1);
+          }
+        } else {
+          metadata[key] = val.replace(/^["']|["']$/g, '');
+        }
       }
     }
   }
@@ -61,7 +68,7 @@ function normalizeSkillFrontmatter(content, skillName) {
   const name = skillName || meta.name || '';
   const description = meta.description || '';
 
-  return content.replace(/^---[\s\S]*?---/, `---\nname: ${name}\ndescription: ${description}\n---`);
+  return content.replace(/^---[\s\S]*?---/, `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\n---`);
 }
 
 module.exports = {

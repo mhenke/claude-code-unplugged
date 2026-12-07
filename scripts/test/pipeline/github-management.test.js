@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const { processGitHubManagement } = require('../../pipeline/github-management');
 
 describe('github-management.js processGitHubManagement', () => {
@@ -44,24 +45,25 @@ describe('github-management.js processGitHubManagement', () => {
     assert.ok(content.includes('sync-issues.sh'));
     assert.ok(content.includes('label-pr.sh'));
     assert.ok(content.includes('Available Scripts'));
+    assert.match(content, /Some target `anthropics\/claude-code` directly/);
+    assert.match(content, /verify its repository target and permissions/);
+    assert.match(content, /"\$SKILL_DIR\/scripts\/<script-name>\.sh"/);
   });
 
-  it('neutralizes content in copied scripts', () => {
-    // Add a script with platform-specific references
+  it('preserves the actual commands and repository names a bundled script prints', () => {
     const scriptsDir = path.join(sourcePath, 'scripts');
     fs.mkdirSync(scriptsDir, { recursive: true });
     fs.writeFileSync(
-      path.join(scriptsDir, 'claude-helper.sh'),
-      '#!/bin/bash\n# This script is for Claude Code\n',
+      path.join(scriptsDir, 'issue-message.sh'),
+      "#!/bin/bash\nprintf '%s\\n' 'Report your Claude Code version (`claude --version`) at anthropics/claude-code'\n",
       'utf8'
     );
 
     processGitHubManagement(sourcePath, skillsDestDir);
 
-    const destPath = path.join(skillsDestDir, 'github-management', 'scripts', 'claude-helper.sh');
-    const content = fs.readFileSync(destPath, 'utf8');
-    assert.ok(!content.includes('Claude Code'));
-    assert.ok(content.includes('coding assistant'));
+    const destPath = path.join(skillsDestDir, 'github-management', 'scripts', 'issue-message.sh');
+    const output = execFileSync('bash', [destPath], { encoding: 'utf8' });
+    assert.strictEqual(output.trim(), 'Report your Claude Code version (`claude --version`) at anthropics/claude-code');
   });
 
   it('skips if scripts dir does not exist under sourcePath', () => {

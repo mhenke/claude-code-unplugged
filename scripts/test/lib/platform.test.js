@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { cleanAndNeutralize, renamePath, PLATFORM_PATTERNS, MODEL_TIER_PATTERNS } = require('../../lib/platform');
+const { cleanAndNeutralize, findNeutralityViolations, renamePath, PLATFORM_PATTERNS, MODEL_TIER_PATTERNS } = require('../../lib/platform');
 
 describe('extract.js cleanAndNeutralize', () => {
   it('replaces "Claude Code" with "coding assistant"', () => {
@@ -15,10 +15,9 @@ describe('extract.js cleanAndNeutralize', () => {
     assert.ok(!result.includes('hooks.json'));
   });
 
-  it('replaces ${CLAUDE_PLUGIN_ROOT} with PLUGIN_ROOT', () => {
+  it('preserves shell expansion when replacing ${CLAUDE_PLUGIN_ROOT}', () => {
     const result = cleanAndNeutralize('Path: ${CLAUDE_PLUGIN_ROOT}/scripts');
-    assert.ok(result.includes('PLUGIN_ROOT'));
-    assert.ok(!result.includes('CLAUDE_PLUGIN_ROOT'));
+    assert.strictEqual(result, 'Path: $PLUGIN_ROOT/scripts');
   });
 
   it('replaces .claude/ with .agent/', () => {
@@ -68,10 +67,9 @@ describe('extract.js cleanAndNeutralize', () => {
     assert.ok(result.endsWith('after.'));
   });
 
-  it('replaces $CLAUDE_PLUGIN_ROOT (without braces) with PLUGIN_ROOT', () => {
+  it('preserves shell expansion when replacing $CLAUDE_PLUGIN_ROOT', () => {
     const result = cleanAndNeutralize('Path: $CLAUDE_PLUGIN_ROOT/scripts');
-    assert.ok(result.includes('PLUGIN_ROOT'));
-    assert.ok(!result.includes('$CLAUDE_PLUGIN_ROOT'));
+    assert.strictEqual(result, 'Path: $PLUGIN_ROOT/scripts');
   });
 
   it('replaces $CLAUDE_PROJECT_DIR with PROJECT_DIR', () => {
@@ -95,6 +93,14 @@ describe('extract.js cleanAndNeutralize', () => {
     const result = cleanAndNeutralize('Run claude-code --continue');
     assert.ok(result.includes('coding-assistant'));
     assert.ok(!result.includes('claude-code'));
+  });
+
+  it('preserves upstream URLs and repository identifiers while neutralizing local references', () => {
+    const references = 'https://docs.claude.com/en/api/agent-sdk and https://platform.claude.com/docs; https://github.com/anthropics/claude-code/issues; REPO="anthropics/claude-code"';
+    const result = cleanAndNeutralize(`${references}\nRun claude-code --continue with .claude and .claude/settings.json.`);
+    assert.ok(result.startsWith(references));
+    assert.ok(result.includes('Run coding-assistant --continue with .agent and .agent/settings.json.'));
+    assert.deepStrictEqual(findNeutralityViolations(result), []);
   });
 
   it('replaces claude -- with assistant --', () => {
@@ -236,8 +242,8 @@ describe('extract.js cleanAndNeutralize', () => {
     // $CLAUDE_PLUGIN_ROOT should be matched before bare CLAUDE_PLUGIN_ROOT
     const result = cleanAndNeutralize('$CLAUDE_PLUGIN_ROOT and CLAUDE_PLUGIN_ROOT');
     assert.ok(!result.includes('CLAUDE_PLUGIN_ROOT'));
-    // Both should be PLUGIN_ROOT now
-    assert.strictEqual(result, 'PLUGIN_ROOT and PLUGIN_ROOT');
+    // The shell variable keeps its sigil; the bare identifier does not gain one.
+    assert.strictEqual(result, '$PLUGIN_ROOT and PLUGIN_ROOT');
   });
 
   it('bare CLAUDE_PLUGIN_ROOT before PLUGIN_ROOT/hooks/ — priority ordering', () => {

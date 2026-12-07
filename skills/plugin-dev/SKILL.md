@@ -1,9 +1,27 @@
 ---
 name: plugin-dev
-description: Development assistance for creating CLI plugins
+description: "Development assistance for creating CLI plugins"
 ---
 
 # Plugin Development Helpers
+
+## Using this skill
+
+> **Installing this skill does not register the upstream plugin's subagents.** It also does not enforce the tool restrictions those agent definitions declare. The personas below are reference instructions: apply them yourself in the current session or add them to your host's own agent configuration. Plugin-specific agent names and launch instructions mentioned in the material below may require host-specific setup before they exist.
+
+Installing this skill does not register upstream plugin slash commands. Any command descriptions or plugin-specific invocation syntax below is reference material, not a promise that those commands exist here.
+
+## Related upstream skills
+
+These skills are available separately from [the official upstream repository](https://github.com/anthropics/claude-plugins-official) and are not bundled here. Install the ones you need using their upstream names:
+
+- `agent-development` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/agent-development/SKILL.md)
+- `command-development` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/command-development/SKILL.md)
+- `hook-development` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/hook-development/SKILL.md)
+- `mcp-integration` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/mcp-integration/SKILL.md)
+- `plugin-settings` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/plugin-settings/SKILL.md)
+- `plugin-structure` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/plugin-structure/SKILL.md)
+- `skill-development` — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/plugin-dev/skills/skill-development/SKILL.md)
 
 ## Overview
 
@@ -64,7 +82,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 
 ### 1. hook-development
 
-**Trigger phrases:** "create a hook", "add a PreToolUse hook", "validate tool use", "implement prompt-based hooks", "PLUGIN_ROOT", "block dangerous commands"
+**Trigger phrases:** "create a hook", "add a PreToolUse hook", "validate tool use", "implement prompt-based hooks", "$PLUGIN_ROOT", "block dangerous commands"
 
 **What it covers:**
 - Prompt-based hooks (recommended) with LLM decision-making
@@ -72,7 +90,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 - All hook events: PreToolUse, PostToolUse, Stop, SubagentStop, SessionStart, SessionEnd, UserPromptSubmit, PreCompact, Notification
 - Hook output formats and JSON schemas
 - Security best practices and input validation
-- PLUGIN_ROOT for portable paths
+- $PLUGIN_ROOT for portable paths
 
 **Resources:**
 - Core SKILL.md (1,619 words)
@@ -89,7 +107,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 **What it covers:**
 - MCP server configuration (.mcp.json vs plugin.json)
 - All server types: stdio (local), SSE (hosted/OAuth), HTTP (REST), WebSocket (real-time)
-- Environment variable expansion (PLUGIN_ROOT, user vars)
+- Environment variable expansion ($PLUGIN_ROOT, user vars)
 - MCP tool naming and usage in commands/agents
 - Authentication patterns: OAuth, tokens, env vars
 - Integration patterns and performance optimization
@@ -109,7 +127,7 @@ Use this workflow for structured, high-quality plugin development from concept t
 - Standard plugin directory structure and auto-discovery
 - plugin.json manifest format and all fields
 - Component organization (commands, agents, skills, hooks)
-- PLUGIN_ROOT usage throughout
+- $PLUGIN_ROOT usage throughout
 - File naming conventions and best practices
 - Minimal, standard, and advanced plugin patterns
 
@@ -371,7 +389,7 @@ All skills emphasize:
 - Principle of least privilege
 
 ✅ **Portability**
-- Use PLUGIN_ROOT everywhere
+- Use $PLUGIN_ROOT everywhere
 - Relative paths only
 - Environment variable substitution
 
@@ -629,7 +647,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 2. For each hook:
    - Create hooks/hook-config.json with hook configuration
    - Prefer prompt-based hooks for complex logic
-   - Use PLUGIN_ROOT for portability
+   - Use $PLUGIN_ROOT for portability
    - Create hook scripts if needed (in examples/ not scripts/)
    - Test with validate-hook-schema.sh and test-hook.sh utilities
 
@@ -638,7 +656,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 1. Load mcp-integration skill using Skill tool
 2. Create .mcp.json configuration with:
    - Server type (stdio for local, SSE for hosted)
-   - Command and args (with PLUGIN_ROOT)
+   - Command and args (with $PLUGIN_ROOT)
    - extensionToLanguage mapping if LSP
    - Environment variables as needed
 3. Document required env vars in README
@@ -686,7 +704,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
 5. **Test hook configuration** (if plugin has hooks):
    - Run validate-hook-schema.sh on hooks/hook-config.json
    - Test hook scripts with test-hook.sh
-   - Verify PLUGIN_ROOT usage
+   - Verify $PLUGIN_ROOT usage
 
 6. **Present findings**:
    - Summary of validation results
@@ -787,7 +805,7 @@ Guide the user through creating a complete, high-quality coding assistant plugin
   - Imperative form in skill bodies
   - Skill instructions written FOR Claude (not TO user)
   - Strong trigger phrases
-  - PLUGIN_ROOT for portability
+  - $PLUGIN_ROOT for portability
   - Progressive disclosure
   - Security-first (HTTPS, no hardcoded credentials)
 
@@ -1077,7 +1095,7 @@ You are an expert plugin validator specializing in comprehensive validation of c
      - Valid event names (PreToolUse, PostToolUse, Stop, etc.)
      - Each hook has `matcher` and `hooks` array
      - Hook type is `command` or `prompt`
-     - Commands reference existing scripts with PLUGIN_ROOT
+     - Commands reference existing scripts with $PLUGIN_ROOT
 
 8. **Validate MCP Configuration** (if `.mcp.json` or `mcpServers` in manifest):
    - Check JSON syntax
@@ -1085,7 +1103,7 @@ You are an expert plugin validator specializing in comprehensive validation of c
      - stdio: has `command` field
      - sse/http/ws: has `url` field
      - Type-specific fields present
-   - Check PLUGIN_ROOT usage for portability
+   - Check $PLUGIN_ROOT usage for portability
 
 9. **Check File Organization**:
    - README.md exists and is comprehensive

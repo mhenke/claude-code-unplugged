@@ -1,7 +1,7 @@
 {
   "name": "claude-code-unplugged",
   "version": "1.0.0",
-  "description": "Portable agent skills, workflows, commands, and automation scripts extracted from Claude Code",
+  "description": "Agent skills adapted from plugin-only workflows, plus GitHub management utilities",
   "scripts": {
     "test": "node --test scripts/test/validate.test.js && node --test scripts/test/generate-manifest.test.js && node --test scripts/test/extract.test.js",
     "test:all": "node --test scripts/test/**/*.test.js",

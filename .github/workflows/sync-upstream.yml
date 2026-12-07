@@ -71,6 +71,10 @@ jobs:
           git clone --depth 1 --branch main $(jq -r '.repository' sync-plugins.json) ${{ runner.temp }}/upstream-plugins
           git clone --depth 1 --branch main $(jq -r '.scriptsRepository' sync-plugins.json) ${{ runner.temp }}/upstream-scripts
 
+      - name: Check first-party plugin coverage
+        if: steps.check.outputs.up-to-date != 'true'
+        run: node scripts/plugin-coverage.js "${{ runner.temp }}/upstream-plugins/.claude-plugin/marketplace.json" > coverage-summary.txt
+
       # Manual edits under skills/ are forbidden (see AGENTS.md); re-extraction against
       # the same upstream commit would silently revert them, so fail loudly instead.
       - name: Refuse to overwrite hand-edited skills
@@ -158,6 +162,7 @@ jobs:
         run: |
           diff -ru skills/ ${{ runner.temp }}/sync-output/skills/ > diff-output.txt || true
           diff -u skills.json ${{ runner.temp }}/sync-output/skills.json >> diff-output.txt || true
+          diff -u skills-lock.json ${{ runner.temp }}/sync-output/skills-lock.json >> diff-output.txt || true
           if [ -s diff-output.txt ]; then
             echo "has-changes=true" >> "$GITHUB_OUTPUT"
           else
@@ -201,8 +206,9 @@ jobs:
 
           rsync -a --delete ${{ runner.temp }}/sync-output/skills/ skills/
           cp ${{ runner.temp }}/sync-output/skills.json skills.json
+          cp ${{ runner.temp }}/sync-output/skills-lock.json skills-lock.json
 
-          git add -A skills/ skills.json
+          git add -A skills/ skills.json skills-lock.json
 
           if git diff --cached --quiet; then
             echo "No changes to commit"
@@ -223,6 +229,9 @@ jobs:
 
           ### Removed Skills
           $(cat deleted-skills.txt 2>/dev/null | sed 's/^/- /')
+
+          ### First-party Plugin Coverage
+          $(cat coverage-summary.txt)
 
           ### Pipeline Status
           - Extraction: complete

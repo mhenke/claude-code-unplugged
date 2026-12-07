@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { parseSkillFrontmatter } = require('../../lib/frontmatter');
 const { writeSkillMd } = require('../../lib/skill-md');
 
 describe('skill-md.js writeSkillMd', () => {
@@ -24,8 +25,17 @@ describe('skill-md.js writeSkillMd', () => {
     assert.ok(fs.existsSync(mdPath));
 
     const content = fs.readFileSync(mdPath, 'utf8');
-    assert.match(content, /^---\nname: test-skill\ndescription: A test skill\n---\n/);
+    assert.match(content, /^---\nname: test-skill\ndescription: "A test skill"\n---\n/);
     assert.ok(content.includes('Body content here.'));
+  });
+
+  it('round-trips descriptions containing YAML punctuation and escapes', () => {
+    const destDir = path.join(tmpDir, 'quoted-description');
+    const description = 'Review: "quotes", a backslash \\ and\nanother line';
+    writeSkillMd(destDir, 'quoted-description', description, 'Body.');
+    const content = fs.readFileSync(path.join(destDir, 'SKILL.md'), 'utf8');
+    assert.ok(content.includes(`description: ${JSON.stringify(description)}`));
+    assert.strictEqual(parseSkillFrontmatter(content).description, description);
   });
 
   it('neutralizes "Claude Code" in body content', () => {

@@ -1,11 +1,13 @@
 ---
 name: github-management
-description: Issue and pull request lifecycle automation scripts
+description: "Issue and pull request lifecycle automation scripts"
 ---
 
 # GitHub Management
 
 This skill contains scripts for automating GitHub issue lifecycles, comments, labels, duplicate detection, and general repository sweep tasks.
+
+These scripts were written for Anthropic's repository. Some target `anthropics/claude-code` directly, require a GitHub Actions event, or post comments. Read the script, verify its repository target and permissions, and get the user's approval before running it.
 
 ## Available Scripts
 
@@ -21,6 +23,6 @@ The following scripts are located in the `scripts/` directory:
 
 
 ## Execution Guidelines
-To run these scripts, use your bash command tool from the workspace root:
-- For TypeScript files: `npx tsx scripts/<script-name>.ts`
-- For Shell files: `bash scripts/<script-name>.sh`
+From the workspace root, set `SKILL_DIR` to the installed github-management skill directory. Run a script only after checking its requirements and target:
+- For TypeScript files: `npx tsx "$SKILL_DIR/scripts/<script-name>.ts"`
+- For Shell files: `bash "$SKILL_DIR/scripts/<script-name>.sh"`

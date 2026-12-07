@@ -75,7 +75,7 @@ if (process.env.SOURCE_REPOSITORY || process.env.SOURCE_COMMIT || process.env.SC
 
 const output = {
   name: 'claude-code-unplugged',
-  description: 'Portable agent skills, workflows, and automation patterns extracted from the Claude plugin ecosystem. Platform-neutral SKILL.md format.',
+  description: 'Agent skills adapted from plugin-only workflows, plus GitHub management utilities. Existing upstream skills are installed separately.',
   skills: manifest,
 };
 

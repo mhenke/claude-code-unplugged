@@ -1,11 +1,19 @@
 ---
 name: ralph-wiggum
-description: Iterative feedback loop commands
+description: "Iterative feedback loop commands"
 ---
 
 # Ralph Feedback Loop
 
-## Overview
+## Using this skill
+
+Installing this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.
+
+The bundled hook configuration uses `$PLUGIN_ROOT` for this skill directory. Set it to the absolute skill directory and adapt and register the configuration with a compatible host; copying the file alone does not activate it.
+
+Installing this skill does not register upstream plugin slash commands. Any command descriptions or plugin-specific invocation syntax below is reference material, not a promise that those commands exist here.
+
+## Upstream plugin overview (reference)
 
 # Ralph Loop Plugin
 
@@ -189,7 +197,7 @@ The stop hook uses a bash script that requires Git for Windows to run properly.
 **Workaround**: Edit the cached plugin's `hooks/hook-config.json` to use Git Bash explicitly:
 
 ```json
-"command": "\"C:/Program Files/Git/bin/bash.exe\" PLUGIN_ROOT/scripts/stop-hook.sh"
+"command": "\"C:/Program Files/Git/bin/bash.exe\" $PLUGIN_ROOT/scripts/stop-hook.sh"
 ```
 
 **Location**: `~/.agent/plugins/cache/claude-plugins-official/ralph-wiggum/<hash>/hooks/hook-config.json`
@@ -361,7 +369,7 @@ You'll see Ralph:
 Execute the setup script to initialize the Ralph loop:
 
 ```!
-"PLUGIN_ROOT/scripts/setup-ralph-loop.sh" $ARGUMENTS
+"$PLUGIN_ROOT/scripts/setup-ralph-loop.sh" $ARGUMENTS
 ```
 
 Please work on the task. When you try to exit, the Ralph loop will feed the SAME PROMPT back to you for the next iteration. You'll see your previous work in files and git history, allowing you to iterate and improve.

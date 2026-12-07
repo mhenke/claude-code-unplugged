@@ -741,7 +741,7 @@ _LEGACY_THINKING_MODELS = (
 def _model_supports_adaptive_thinking(model: str) -> bool:
     """True for models that reject the budget_tokens thinking form (4.6+)."""
     name = (model or "").lower()
-    # Strip provider/version suffixes (e.g. "us.anthropic.agent-opus-4-7-v1:0").
+    # Strip provider/version suffixes (e.g. "us.anthropic.claude-opus-4-7-v1:0").
     for prefix in ("us.anthropic.", "eu.anthropic.", "anthropic."):
         if name.startswith(prefix):
             name = name[len(prefix):]
@@ -1010,7 +1010,7 @@ def _user_cli_path() -> Optional[str]:
             os.path.expanduser("~/.local/bin/claude"),
             "/root/.local/bin/claude",
             # coding assistant Remote container install path.
-            "/opt/coding-assistant/bin/claude",
+            "/opt/claude-code/bin/claude",
         ]
     for p in probes:
         if p and os.path.isfile(p):
@@ -1025,7 +1025,7 @@ def _installed_cli() -> Optional[str]:
     if _WINDOWS:
         return None
     import pwd
-    probes = ["/root/.local/bin/claude", "/opt/coding-assistant/bin/claude"]
+    probes = ["/root/.local/bin/claude", "/opt/claude-code/bin/claude"]
     try:
         home = pwd.getpwuid(os.getuid()).pw_dir
     except KeyError:
@@ -1539,7 +1539,7 @@ def _call_claude(prompt, output_schema, thinking_budget=10000, max_tokens=16000,
         "messages": [{"role": "user", "content": content}],
         # API moved the structured-output schema from top-level `output_format`
         # to `output_config.format` per
-        # https://platform.agent.com/docs/en/build-with-claude/structured-outputs.
+        # https://platform.claude.com/docs/en/build-with-claude/structured-outputs.
         # The old form "continues to work for a transition period" for some
         # auth modes (API key + non-streaming), but is rejected with
         # `invalid_request_error: output_format: This field is deprecated.

@@ -20,7 +20,7 @@ function writeSkillMd(destDir, name, description, bodyContent) {
 
   const mdContent = `---
 name: ${name}
-description: ${cleanAndNeutralize(description, { skillName: name })}
+description: ${JSON.stringify(cleanAndNeutralize(description, { skillName: name }))}
 ---
 
 ${processedBody.trim()}

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Claude Code Unplugged: Portable Agent Skills</title>
-  <meta name="description" content="21 portable agent skills from the Claude plugin ecosystem. Use them with Cursor, Gemini CLI, Copilot, VS Code, or any AI assistant.">
+  <title>Claude Code Unplugged: Agent Skills Adapted from Claude Code Plugins</title>
+  <meta name="description" content="Agent skills adapted from Anthropic-maintained Claude Code plugins and scripts. Existing upstream skills and native integrations remain with the official plugins.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -55,6 +55,10 @@
       background-color: var(--canvas);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.menu-open {
+      overflow: hidden;
     }
 
     /* Typography */
@@ -268,6 +272,7 @@
       padding: 32px 24px;
       flex-direction: column;
       gap: 24px;
+      overflow-y: auto;
       z-index: 99;
     }
 
@@ -409,6 +414,18 @@
       color: var(--on-dark);
       overflow-x: auto;
       white-space: pre;
+    }
+
+    .scroll-hint {
+      margin-top: 12px;
+      color: var(--on-dark-soft);
+      font-size: 13px;
+    }
+
+    .code-window .scroll-hint {
+      margin: 0;
+      padding: 0 24px 16px;
+      background-color: var(--surface-dark-soft);
     }
 
     .hero-card .comment { color: var(--muted-soft); }
@@ -730,6 +747,15 @@
       color: var(--on-dark);
     }
 
+    .cta-band .copy-status {
+      margin-top: -12px;
+      font-size: 14px;
+    }
+
+    .copy-status:empty {
+      display: none;
+    }
+
     .cta-note {
       color: var(--surface-dark);
       font-size: 14px;
@@ -787,7 +813,7 @@
     .footer-column {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 0;
     }
 
     .footer-column h3 {
@@ -795,10 +821,13 @@
       font-size: 14px;
       font-weight: 500;
       color: var(--on-dark);
-      margin-bottom: 4px;
+      margin-bottom: 8px;
     }
 
     .footer-column a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
       font-size: 14px;
       color: var(--on-dark-soft);
       text-decoration: none;
@@ -909,7 +938,17 @@
       }
 
       .stats-row {
-        gap: 24px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .stat-divider {
+        display: none;
+      }
+
+      .stat-label {
+        text-align: center;
       }
 
       .stat-number {
@@ -1015,7 +1054,6 @@
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div id="copy-announcement" aria-live="polite" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div>
 
   <!-- Navigation -->
   <nav class="top-nav">
@@ -1027,9 +1065,9 @@
         <span class="nav-brand-text">Claude Code Unplugged</span>
       </a>
       <div class="nav-links">
-        <a href="#features" class="nav-link">Why Portable?</a>
+        <a href="#features" class="nav-link">Why Adapt?</a>
         <a href="#categories" class="nav-link">Skills</a>
-        <a href="#code" class="nav-link">Format</a>
+        <a href="#code" class="nav-link">Limits</a>
         <a href="https://github.com/mhenke/claude-code-unplugged" class="nav-link">GitHub</a>
         <a href="#get-started" class="nav-cta">Try Skills</a>
       </div>
@@ -1040,9 +1078,9 @@
       </button>
     </div>
     <div class="mobile-menu" id="mobileMenu">
-      <a href="#features" class="nav-link">Why Portable?</a>
+      <a href="#features" class="nav-link">Why Adapt?</a>
       <a href="#categories" class="nav-link">Skills</a>
-      <a href="#code" class="nav-link">Format</a>
+      <a href="#code" class="nav-link">Limits</a>
       <a href="https://github.com/mhenke/claude-code-unplugged" class="nav-link">GitHub</a>
       <a href="#get-started" class="nav-cta">Try Skills</a>
     </div>
@@ -1053,8 +1091,8 @@
   <section class="hero">
     <div class="container hero-grid">
       <div class="hero-content">
-        <h1 class="animate-in">Portable agent skills extracted from Claude Code</h1>
-        <p class="hero-subtitle animate-in delay-1">Run these workflows in Cursor, Copilot, Gemini CLI, or VS Code without touching your codebase. The prompt logic is ported so it works wherever your assistant runs.</p>
+        <h1 class="animate-in">Claude Code plugin workflows, available as skills</h1>
+        <p class="hero-subtitle animate-in delay-1">Plugin workflows adapted for other assistants. Install existing upstream skills directly; native plugins provide the hooks and integrations a skill cannot register.</p>
         <div class="hero-buttons animate-in delay-2">
           <a href="#get-started" class="btn-primary">Get Started</a>
           <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-secondary">View on GitHub</a>
@@ -1069,21 +1107,22 @@
           </div>
           <span class="hero-card-title">terminal</span>
         </div>
-        <pre><span class="comment"># Install any skill in one command</span>
+        <pre tabindex="0" role="region" aria-label="Installation commands and skills" aria-describedby="hero-scroll-hint" data-scroll-hint="hero-scroll-hint"><span class="comment"># Install this collection</span>
 <span class="command">$</span> npx skills add mhenke/claude-code-unplugged
 
-<span class="comment"># Feature development, code review, security guidance</span>
-<span class="comment"># PR review toolkit, plugin development, and more</span>
-<span class="comment"># 21 skills with no platform lock-in</span>
+<span class="comment"># Adapted skills, no native hook registration</span>
+<span class="comment"># Native plugins: /plugin install from the official marketplace</span>
+<span class="comment"># Direct upstream skills:</span>
+<span class="comment">$</span> <span class="keyword">npx skills add anthropics/claude-plugins-official</span>
 
-<span class="command">$</span> <span class="keyword">ls</span> skills/
+<span class="comment"># Collection includes:</span>
 feature-dev/          code-review/          commit-commands/
-pr-review-toolkit/    explanatory-output-style/  learning-output-style/
-security-guidance/    github-management/    frontend-design/
-plugin-dev/           plugin-structure/     plugin-settings/
-agent-development/    hook-development/     hookify/
-command-development/  skill-development/    mcp-integration/
-writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
+pr-review-toolkit/    code-simplifier/      code-modernization/
+claude-md-management/ explanatory-output-style/  learning-output-style/
+ralph-wiggum/         math-proof/           security-guidance/
+github-management/    mcp-tunnels/          champion-kit/
+plugin-dev/           hookify/              agent-sdk-dev/</pre>
+        <p id="hero-scroll-hint" class="scroll-hint" hidden>Scroll horizontally to see the full example.</p>
       </div>
     </div>
   </section>
@@ -1092,8 +1131,8 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
   <section class="features" id="features">
     <div class="container">
       <div class="section-header">
-        <h2 class="animate-in">Why make skills portable?</h2>
-        <p class="animate-in delay-1">These workflows started in Claude Code. Now they work with other assistants too.</p>
+        <h2 class="animate-in">Why adapt Claude Code plugins?</h2>
+        <p class="animate-in delay-1">Official plugins are built for Claude Code. These skills carry their guidance into other assistants — with the limits stated.</p>
       </div>
       <div class="feature-list">
         <div class="feature-item animate-in delay-1">
@@ -1105,8 +1144,8 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             </svg>
           </div>
           <div class="feature-text">
-            <div class="title-md">Platform neutral</div>
-            <p>Plain Markdown with YAML frontmatter. No platform hooks, no CLI lock-in.</p>
+            <div class="title-md">Adapted, not identical</div>
+            <p>Claude Code-specific wording becomes tool-agnostic terms. Behavior still depends on the host and the model.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-2">
@@ -1116,8 +1155,8 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             </svg>
           </div>
           <div class="feature-text">
-            <div class="title-md">From the source</div>
-            <p>These prompts come from the source. They are the same patterns teams already use.</p>
+            <div class="title-md">Coverage without duplication</div>
+            <p>Plugin capabilities are adapted here. Skills already shipped upstream are linked, not copied.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-3">
@@ -1128,8 +1167,8 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             </svg>
           </div>
           <div class="feature-text">
-            <div class="title-md">One-command installation</div>
-            <p>Add one skill or the whole collection with a single command.</p>
+            <div class="title-md">Install in one command</div>
+            <p>Install this collection with one command. Upstream skills need their own upstream install.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-1">
@@ -1142,7 +1181,7 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
           </div>
           <div class="feature-text">
             <div class="title-md">Layered detail</div>
-            <p>Core instructions stay in the main SKILL.md file. Detailed guides and helper scripts live in subdirectories.</p>
+            <p>SKILL.md carries the guidance. Helper scripts and references stay in subdirectories, with their runtimes noted.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-2">
@@ -1155,8 +1194,8 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             </svg>
           </div>
           <div class="feature-text">
-            <div class="title-md">22 specialized personas</div>
-            <p>Security reviews, PR toolkits, commit helpers, and more. Each skill does one thing well.</p>
+            <div class="title-md">Focused skills</div>
+            <p>Development workflows, review personas, proof guidance, security, and plugin tools.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-3">
@@ -1166,8 +1205,8 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             </svg>
           </div>
           <div class="feature-text">
-            <div class="title-md">Faithful ports</div>
-            <p>The workflow logic stays intact. Only the syntax is adapted for other assistants.</p>
+            <div class="title-md">Limits stated up front</div>
+            <p>Installing a skill does not register hooks. Automatic behavior needs the official plugin.</p>
           </div>
         </div>
       </div>
@@ -1179,18 +1218,18 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
     <div class="container">
       <div class="stats-row animate-in">
         <div class="stat">
-          <span class="stat-number">22</span>
-          <span class="stat-label">Skills</span>
+          <span class="stat-number">18</span>
+          <span class="stat-label">Adapted Skills</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat">
-          <span class="stat-number">6</span>
+          <span class="stat-number">4</span>
           <span class="stat-label">Categories</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat">
-          <span class="stat-number">1</span>
-          <span class="stat-label">Command to Install</span>
+          <span class="stat-number">2</span>
+          <span class="stat-label">Install Sources</span>
         </div>
       </div>
     </div>
@@ -1200,82 +1239,61 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
   <section class="categories" id="categories">
     <div class="container">
       <div class="section-header">
-        <h2 class="animate-in">21 skills, 6 categories</h2>
-        <p class="animate-in delay-1">Every skill is a portable, self-contained workflow ready for any agent.</p>
+        <h2 class="animate-in">Adapted skills, four categories</h2>
+        <p class="animate-in delay-1">Complementary to the official skills, not a superset. Installing a skill does not register native hooks or agents.</p>
       </div>
       <div class="category-grid">
         <div class="category-card animate-in delay-1">
           <div class="category-header">
-            <div class="title-md">Workflows and prompts</div>
-            <span class="category-count">3</span>
+            <div class="title-md">Workflows and review</div>
+            <span class="category-count">7</span>
           </div>
-          <p>End-to-end development workflows and commit automation.</p>
+          <p>Development cycles, commit automation, and review personas.</p>
           <div class="category-skills">
             <span class="skill-pill">feature-dev</span>
             <span class="skill-pill">code-review</span>
             <span class="skill-pill">commit-commands</span>
+            <span class="skill-pill">pr-review-toolkit</span>
+            <span class="skill-pill">code-simplifier</span>
+            <span class="skill-pill">code-modernization</span>
+            <span class="skill-pill">claude-md-management</span>
           </div>
         </div>
         <div class="category-card animate-in delay-2">
           <div class="category-header">
-            <div class="title-md">Agent personas</div>
+            <div class="title-md">Output and reasoning</div>
             <span class="category-count">4</span>
           </div>
-          <p>Specialized reviewer personas and output styles.</p>
+          <p>Output styles, iterative guidance, and proof personas.</p>
           <div class="category-skills">
-            <span class="skill-pill">pr-review-toolkit</span>
             <span class="skill-pill">explanatory-output-style</span>
             <span class="skill-pill">learning-output-style</span>
             <span class="skill-pill">ralph-wiggum</span>
+            <span class="skill-pill">math-proof</span>
           </div>
         </div>
         <div class="category-card animate-in delay-3">
           <div class="category-header">
-            <div class="title-md">Automation</div>
-            <span class="category-count">3</span>
+            <div class="title-md">Security and operations</div>
+            <span class="category-count">4</span>
           </div>
-          <p>Security, GitHub management, and frontend design helpers.</p>
+          <p>Security guidance, repository evidence, GitHub scripts, and tunnel setup.</p>
           <div class="category-skills">
             <span class="skill-pill">security-guidance</span>
             <span class="skill-pill">github-management</span>
-            <span class="skill-pill">frontend-design</span>
+            <span class="skill-pill">champion-kit</span>
+            <span class="skill-pill">mcp-tunnels</span>
           </div>
         </div>
         <div class="category-card animate-in delay-1">
           <div class="category-header">
-            <div class="title-md">Plugin and agent development</div>
-            <span class="category-count">5</span>
+            <div class="title-md">Plugin and SDK development</div>
+            <span class="category-count">3</span>
           </div>
-          <p>Comprehensive guides for building plugins, hooks, commands, and skills.</p>
+          <p>Plugin toolkit overview, hookify guidance, and Agent SDK workflows. Component skills come from upstream.</p>
           <div class="category-skills">
             <span class="skill-pill">plugin-dev</span>
-            <span class="skill-pill">plugin-structure</span>
-            <span class="skill-pill">plugin-settings</span>
-            <span class="skill-pill">agent-development</span>
-            <span class="skill-pill">hook-development</span>
-          </div>
-        </div>
-        <div class="category-card animate-in delay-2">
-          <div class="category-header">
-            <div class="title-md">Agent and skill authoring</div>
-            <span class="category-count">5</span>
-          </div>
-          <p>Build custom agents, commands, skills, and integrations from scratch.</p>
-          <div class="category-skills">
             <span class="skill-pill">hookify</span>
-            <span class="skill-pill">command-development</span>
-            <span class="skill-pill">skill-development</span>
-            <span class="skill-pill">mcp-integration</span>
-            <span class="skill-pill">writing-rules</span>
-          </div>
-        </div>
-        <div class="category-card animate-in delay-3">
-          <div class="category-header">
-            <div class="title-md">SDK development</div>
-            <span class="category-count">1</span>
-          </div>
-          <p>Agent SDK application workflows.</p>
-          <div class="category-skills">
             <span class="skill-pill">agent-sdk-dev</span>
           </div>
         </div>
@@ -1287,11 +1305,11 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
   <section class="code-showcase" id="code">
     <div class="container code-showcase-grid">
       <div class="code-showcase-content">
-        <h3 class="animate-in">Standard SKILL.md format</h3>
+        <h3 class="animate-in">Standard SKILL.md — plus what it cannot carry</h3>
         <p class="animate-in delay-1">Each skill is a directory with a SKILL.md file. YAML frontmatter carries the metadata; the body holds the instructions. Both you and your assistant can read it.</p>
-        <p class="animate-in delay-2">No proprietary format means you can open, edit, or version these files like any other Markdown.</p>
+        <p class="animate-in delay-2">But a skill is loaded as guidance, not as a plugin. Bundled hook configuration and hook scripts are just files in the directory until a host's plugin system registers them — installing the skill does not do that. The sample here ships inside a skill and still does not run by itself.</p>
         <div class="animate-in delay-3 mt-8">
-          <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-primary">Explore All Skills</a>
+          <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-primary">Explore the Skills</a>
         </div>
       </div>
       <div class="code-window animate-in delay-2">
@@ -1301,40 +1319,30 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             <div class="code-window-dot yellow"></div>
             <div class="code-window-dot green"></div>
           </div>
-          <span class="code-window-filename">skills/feature-dev/SKILL.md</span>
+          <span class="code-window-filename">skills/ralph-wiggum/scripts/hook-config.json</span>
         </div>
-        <div class="code-window-body">
-          <pre><span class="yaml-key">---</span>
-<span class="yaml-key">name</span>: <span class="yaml-value">feature-dev</span>
-<span class="yaml-key">description</span>: <span class="yaml-value">|
-  7-phase guided feature development:
-  Discovery → Exploration → Clarifying
-  Questions → Architecture Design →
-  Implementation → Quality Review → Summary</span>
-<span class="yaml-key">---</span>
+        <div class="code-window-body" tabindex="0" role="region" aria-label="Hook configuration example" aria-describedby="hook-scroll-hint" data-scroll-hint="hook-scroll-hint">
+          <pre>{
+  <span class="yaml-key">"description"</span>: <span class="yaml-value">"Ralph Loop plugin stop hook for self-referential loops"</span>,
+  <span class="yaml-key">"hooks"</span>: {
+    <span class="yaml-key">"Stop"</span>: [
+      {
+        <span class="yaml-key">"hooks"</span>: [
+          {
+            <span class="yaml-key">"type"</span>: <span class="yaml-value">"command"</span>,
+            <span class="yaml-key">"command"</span>: <span class="yaml-value">"bash &quot;$PLUGIN_ROOT/scripts/stop-hook.sh&quot;"</span>
+          }
+        ]
+      }
+    ]
+  }
+}
 
-<span class="yaml-comment"># Feature Development Skill</span>
-
-<span class="yaml-comment">## Phase 1: Discovery</span>
-<span class="yaml-dash">-</span> Analyze requirements and constraints
-<span class="yaml-dash">-</span> Identify stakeholders and success criteria
-
-<span class="yaml-comment">## Phase 2: Exploration</span>
-<span class="yaml-dash">-</span> Research existing solutions
-<span class="yaml-dash">-</span> Map technical dependencies
-
-<span class="yaml-comment">## Phase 3: Architecture Design</span>
-<span class="yaml-dash">-</span> Propose system structure
-<span class="yaml-dash">-</span> Define interfaces and data flow
-
-<span class="yaml-comment">## Phase 4: Implementation</span>
-<span class="yaml-dash">-</span> Write code with progressive disclosure
-<span class="yaml-dash">-</span> Test and iterate
-
-<span class="yaml-comment">## Phase 5: Quality Review</span>
-<span class="yaml-dash">-</span> Self-review against acceptance criteria
-<span class="yaml-dash">-</span> Refactor and optimize</pre>
+<span class="yaml-comment"># This file ships inside the skill.</span>
+<span class="yaml-comment"># Native plugin install registers it and the Stop hook runs.</span>
+<span class="yaml-comment"># Skill install: file present, loop is guidance only.</span></pre>
         </div>
+        <p id="hook-scroll-hint" class="scroll-hint" hidden>Scroll horizontally to see the full example.</p>
       </div>
     </div>
   </section>
@@ -1343,26 +1351,37 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
   <section class="cta-band" id="get-started">
     <div class="cta-inner">
       <h2 class="animate-in">Get started</h2>
-      <p class="animate-in delay-1">Install the whole collection with one command, or copy just the skills you want.</p>
+      <p class="animate-in delay-1">Install the adapted skills with one command. Skills the official repo already ships, and native plugin integrations, come from upstream.</p>
       <div class="install-command animate-in delay-2">
         <span>npx skills add mhenke/claude-code-unplugged</span>
-        <button id="copyBtn" aria-label="Copy command">
+        <button id="copyBtn" aria-label="Copy command" aria-describedby="copy-status">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
           </svg>
         </button>
       </div>
-      <p class="animate-in delay-2 cta-note">If you already have it installed, you can update all skills by running:</p>
+      <p id="copy-status" class="copy-status" role="status"></p>
+      <p class="animate-in delay-2 cta-note">Skills the official repo already ships — plus the component and rule-writing skills that <code>plugin-dev</code> and <code>hookify</code> point to — install from the official repository. The rule-writing skill is named <code>writing-hookify-rules</code> upstream:</p>
       <div class="install-command animate-in delay-3 mt-4">
+        <span>npx skills add anthropics/claude-plugins-official</span>
+      </div>
+      <p class="animate-in delay-3 cta-note">For native Claude Code plugins — slash commands, agents, and hooks that actually run:</p>
+      <div class="install-command animate-in delay-4 mt-4">
+        <span>/plugin install security-guidance@claude-plugins-official</span>
+      </div>
+      <p class="animate-in delay-4 cta-note">Installing a skill does not register hooks or guarantee LLM reviews, and does not remove previously installed copies. Check stale local skills yourself.</p>
+      <p class="animate-in delay-4 cta-note">Already installed? Update with:</p>
+      <div class="install-command animate-in delay-4 mt-4">
         <span>npx skills update</span>
-        <button id="copyUpdateBtn" aria-label="Copy update command">
+        <button id="copyUpdateBtn" aria-label="Copy update command" aria-describedby="copy-update-status">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
           </svg>
         </button>
       </div>
+      <p id="copy-update-status" class="copy-status" role="status"></p>
       <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-secondary animate-in delay-4">View on GitHub</a>
     </div>
   </section>
@@ -1380,7 +1399,7 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
             </svg>
             <span class="footer-brand-text">Claude Code Unplugged</span>
           </div>
-          <p>21 portable agent skills from the Claude plugin ecosystem, ready for Cursor, Copilot, Gemini, and other assistants.</p>
+          <p>Agent skills adapted from Claude Code plugins and scripts. Not a drop-in replacement, and not affiliated with Anthropic.</p>
         </div>
         <div class="footer-column">
           <h3>Skills</h3>
@@ -1394,7 +1413,7 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
           <h3>Resources</h3>
           <a href="https://github.com/mhenke/claude-code-unplugged">GitHub Repository</a>
           <a href="https://github.com/mhenke/claude-code-unplugged/issues">Issues</a>
-          <a href="https://github.com/mhenke/claude-code-unplugged/discussions">Discussions</a>
+          <a href="https://github.com/anthropics/claude-plugins-official">Official Plugins</a>
           <a href="https://github.com/mhenke/claude-code-unplugged#readme">README</a>
         </div>
         <div class="footer-column">
@@ -1410,82 +1429,67 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>Claude Code Unplugged: Portable agent skills for every platform.</span>
-        <span>Open source software.</span>
+        <span>Claude Code Unplugged: Agent skills adapted for other assistants.</span>
+        <span>Open source software. Unaffiliated with Anthropic.</span>
       </div>
     </div>
   </footer>
 
   <script>
-    function toggleMenu() {
-      const menu = document.getElementById('mobileMenu');
-      menu.classList.toggle('active');
-      const menuBtn = document.querySelector('.hamburger');
-      const isExpanded = menu.classList.contains('active');
-      menuBtn.setAttribute('aria-expanded', isExpanded);
-      if (isExpanded) {
-        const firstLink = menu.querySelector('.nav-link');
-        if (firstLink) firstLink.focus();
+    const menu = document.getElementById('mobileMenu');
+    const menuButton = document.getElementById('menuToggle');
+    const menuLinks = menu.querySelectorAll('a');
+    const main = document.querySelector('main');
+    const footer = document.querySelector('footer');
+
+    function setMenuOpen(open) {
+      menu.classList.toggle('active', open);
+      menuButton.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('menu-open', open);
+      main.inert = open;
+      footer.inert = open;
+      if (open) menuLinks[0].focus();
+    }
+
+    const copyTimers = new WeakMap();
+
+    function showCopyResult(status, copied) {
+      clearTimeout(copyTimers.get(status));
+      status.textContent = copied ? 'Copied to clipboard.' : 'Copy failed. Select and copy the command.';
+      if (copied) {
+        copyTimers.set(status, setTimeout(() => { status.textContent = ''; }, 2000));
       }
     }
 
-    function copyCommand() {
-      var command = 'npx skills add mhenke/claude-code-unplugged';
-      var btn = document.getElementById('copyBtn');
-      var original = btn.innerHTML;
-      var announcement = document.getElementById('copy-announcement');
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(command).then(function() {
-          showCopySuccess(btn, original, announcement);
-        }).catch(function() {
-          fallbackCopy(command, btn, original, announcement);
-        });
-      } else {
-        fallbackCopy(command, btn, original, announcement);
-      }
-    }
-
-    function copyUpdateCommand() {
-      var command = 'npx skills update';
-      var btn = document.getElementById('copyUpdateBtn');
-      var original = btn.innerHTML;
-      var announcement = document.getElementById('copy-announcement');
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(command).then(function() {
-          showCopySuccess(btn, original, announcement);
-        }).catch(function() {
-          fallbackCopy(command, btn, original, announcement);
-        });
-      } else {
-        fallbackCopy(command, btn, original, announcement);
-      }
-    }
-
-    function showCopySuccess(btn, original, announcement) {
-      btn.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      announcement.textContent = 'Command copied to clipboard';
-      setTimeout(function() {
-        btn.innerHTML = original;
-        announcement.textContent = '';
-      }, 2000);
-    }
-
-    function fallbackCopy(text, btn, original, announcement) {
-      var textarea = document.createElement('textarea');
+    function fallbackCopy(text, status) {
+      const previousFocus = document.activeElement;
+      const textarea = document.createElement('textarea');
       textarea.value = text;
+      textarea.readOnly = true;
       textarea.style.position = 'fixed';
       textarea.style.opacity = '0';
       document.body.appendChild(textarea);
       textarea.select();
+      let copied = false;
       try {
-        document.execCommand('copy');
-        showCopySuccess(btn, original, announcement);
+        copied = document.execCommand('copy');
       } catch (err) {
-        announcement.textContent = 'Copy failed — please select and copy manually';
+        copied = false;
       }
-      document.body.removeChild(textarea);
+      textarea.remove();
+      previousFocus.focus({ preventScroll: true });
+      showCopyResult(status, copied);
+    }
+
+    async function copyCommand(button) {
+      const text = button.previousElementSibling.textContent;
+      const status = button.parentElement.nextElementSibling;
+      try {
+        await navigator.clipboard.writeText(text);
+        showCopyResult(status, true);
+      } catch (err) {
+        fallbackCopy(text, status);
+      }
     }
 
     // Intersection Observer for scroll animations
@@ -1508,13 +1512,50 @@ writing-rules/        ralph-wiggum/          agent-sdk-dev/</pre>
       observer.observe(el);
     });
 
-    document.getElementById('menuToggle').addEventListener('click', toggleMenu);
-    document.querySelectorAll('.mobile-menu .nav-link, .mobile-menu .nav-cta').forEach(function(link) {
-      link.addEventListener('click', toggleMenu);
+    menuButton.addEventListener('click', () => {
+      setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true');
+    });
+    menuLinks.forEach(link => link.addEventListener('click', () => setMenuOpen(false)));
+    document.addEventListener('keydown', event => {
+      if (!menu.classList.contains('active')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        menuButton.focus();
+      } else if (event.key === 'Tab') {
+        const lastLink = menuLinks[menuLinks.length - 1];
+        if (event.shiftKey && document.activeElement === menuButton) {
+          event.preventDefault();
+          lastLink.focus();
+        } else if (!event.shiftKey && document.activeElement === lastLink) {
+          event.preventDefault();
+          menuButton.focus();
+        }
+      }
+    });
+    window.matchMedia('(min-width: 769px)').addEventListener('change', event => {
+      if (event.matches && menu.classList.contains('active')) {
+        const restoreFocus = menu.contains(document.activeElement) || document.activeElement === menuButton;
+        setMenuOpen(false);
+        if (restoreFocus) document.querySelector('.nav-brand').focus();
+      }
     });
 
-    document.getElementById('copyBtn').addEventListener('click', copyCommand);
-    document.getElementById('copyUpdateBtn').addEventListener('click', copyUpdateCommand);
+    document.querySelectorAll('.install-command button').forEach(button => {
+      button.addEventListener('click', () => copyCommand(button));
+    });
+
+    const scrollRegions = document.querySelectorAll('[data-scroll-hint]');
+    function updateScrollHints() {
+      scrollRegions.forEach(region => {
+        const overflowing = region.scrollWidth > region.clientWidth + 1;
+        document.getElementById(region.dataset.scrollHint).hidden = !overflowing;
+        region.tabIndex = overflowing ? 0 : -1;
+      });
+    }
+    window.addEventListener('resize', updateScrollHints);
+    if (document.fonts) document.fonts.ready.then(updateScrollHints);
+    updateScrollHints();
   </script>
 </body>
 </html>

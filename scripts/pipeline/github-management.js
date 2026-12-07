@@ -6,7 +6,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const { cleanAndNeutralize, renamePath } = require('../lib/platform');
 const { writeSkillMd } = require('../lib/skill-md');
 const { copyRecursiveSync } = require('../lib/files');
 
@@ -30,10 +29,7 @@ function processGitHubManagement(sourcePath, skillsDestDir) {
   const scriptFiles = fs.readdirSync(sourceScriptsDir);
   let listContent = '';
   for (const file of scriptFiles) {
-    copyRecursiveSync(path.join(sourceScriptsDir, file), path.join(destMgmtScripts, file), {
-      mapDest: (destPath) => renamePath(destPath),
-      transform: (content) => cleanAndNeutralize(content, { skillName: 'github-management' }),
-    });
+    copyRecursiveSync(path.join(sourceScriptsDir, file), path.join(destMgmtScripts, file));
     listContent += `- \`${file}\`: Copied from repository scripts.\n`;
   }
   console.log(`Copied ${scriptFiles.length} GitHub script utilities.`);
@@ -42,15 +38,17 @@ function processGitHubManagement(sourcePath, skillsDestDir) {
 
 This skill contains scripts for automating GitHub issue lifecycles, comments, labels, duplicate detection, and general repository sweep tasks.
 
+These scripts were written for Anthropic's repository. Some target \`anthropics/claude-code\` directly, require a GitHub Actions event, or post comments. Read the script, verify its repository target and permissions, and get the user's approval before running it.
+
 ## Available Scripts
 
 The following scripts are located in the \`scripts/\` directory:
 ${listContent}
 
 ## Execution Guidelines
-To run these scripts, use your bash command tool from the workspace root:
-- For TypeScript files: \`npx tsx scripts/<script-name>.ts\`
-- For Shell files: \`bash scripts/<script-name>.sh\`
+From the workspace root, set \`SKILL_DIR\` to the installed github-management skill directory. Run a script only after checking its requirements and target:
+- For TypeScript files: \`npx tsx "$SKILL_DIR/scripts/<script-name>.ts"\`
+- For Shell files: \`bash "$SKILL_DIR/scripts/<script-name>.sh"\`
 `;
 
   writeSkillMd(destMgmtDir, 'github-management', 'Issue and pull request lifecycle automation scripts', mgmtBody);
