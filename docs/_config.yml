@@ -1,0 +1,4 @@
+# Only the landing page is published; planning docs contain Liquid-like syntax
+# (JSDoc `@returns {{ ... }}`) that breaks the Jekyll build.
+exclude:
+  - superpowers/
