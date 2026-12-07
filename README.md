@@ -24,18 +24,6 @@ Landing page: https://mhenke.github.io/claude-code-unplugged/
 * Skill and plugin authors who want worked examples of structured agent
   instructions.
 
-If you only want the official skills unchanged, install upstream:
-```bash
-npx skills add anthropics/claude-plugins-official
-```
-If you want native Claude Code behavior (slash commands, subagents, hooks
-that actually fire), install the official plugin from the marketplace:
-```
-/plugin install security-guidance@claude-plugins-official
-```
-See the [official plugin repository](https://github.com/anthropics/claude-plugins-official)
-for the current plugin list and instructions.
-
 ## Installation
 
 Add the collection to your workspace:
@@ -47,11 +35,17 @@ This installs each skill's `SKILL.md` directory plus any helper files it
 carries. It does not install a Claude Code plugin and does not register hooks
 with your assistant.
 
-This collection and the official skills are complementary and can sit side by
-side in one workspace: this repository covers adapted workflows, while
-upstream covers the direct skills and the native plugin behavior. If both
-sources provide a skill with the same name, keep one and remove the other so
-the host is not choosing between duplicates.
+You do not need the official skill collection to get started. If an adaptation
+references an upstream skill, [install just that companion](#optional-upstream-companion-skills).
+
+### Native Claude Code plugins
+
+For native slash commands, subagents, or automatic hooks, install the official
+plugin in Claude Code instead. For example:
+
+```text
+/plugin install security-guidance@claude-plugins-official
+```
 
 ---
 
@@ -75,8 +69,8 @@ the host is not choosing between duplicates.
 *   [security-guidance](skills/security-guidance/SKILL.md): Security review guidance and helper scripts adapted from the security-guidance plugin. The upstream plugin's pattern warnings, Stop-hook diff review, and commit reviewer depend on hooks that only run when the host loads the plugin. Installing this `SKILL.md` does not register those hooks, so do not expect automatic protection; use it as a review prompt or run its scripts yourself. It expects Python 3.8+ for those scripts.
 
 ### Plugin development
-*   [plugin-dev](skills/plugin-dev/SKILL.md): An overview toolkit for building plugins. Upstream splits this material into separate component skills (`hook-development`, `mcp-integration`, `plugin-structure`, and others); those are **not** bundled here — install them from the official upstream skills (see [below](#not-included-install-these-upstream)).
-*   [hookify](skills/hookify/SKILL.md): Guidance and scripts for creating custom prompt hooks, including a Python hook engine. The companion rule-writing skill is upstream-only as `writing-hookify-rules`. Its hook configuration is bundled as a file; no install method here registers it with a host.
+*   [plugin-dev](skills/plugin-dev/SKILL.md): A guided plugin development workflow. Install the [component guides](#plugin-dev) separately as needed.
+*   [hookify](skills/hookify/SKILL.md): Guidance and scripts for creating custom prompt hooks, including a Python hook engine. Install the [rule-writing guide](#hookify) separately.
 
 ### A separate utility
 *   [github-management](skills/github-management/SKILL.md): GitHub issue and PR lifecycle scripts from Anthropic's `claude-code` repository, not an official plugin. Some scripts target `anthropics/claude-code` directly or require a GitHub Actions event; inspect targets and permissions before running them.
@@ -111,41 +105,70 @@ theme hooks. The sync PR reports newly added, unclassified first-party plugins.
 
 ---
 
-## Not included: install these upstream
+## Optional upstream companion skills
 
-The official repository already ships the following skills, so this project
-does not duplicate them:
+The [official repository](https://github.com/anthropics/claude-plugins-official)
+publishes these skills separately. Run the command for the adaptation you use,
+and omit any skill names you don't need. Installing these companions does not
+register a plugin's subagents or hooks.
 
-`agent-development`, `command-development`, `frontend-design`,
-`hook-development`, `mcp-integration`, `plugin-settings`, `plugin-structure`,
-`skill-development`, and `writing-hookify-rules`.
+### `plugin-dev`
 
-Install them directly from upstream:
+Add the guides for the plugin components you're building.
+
 ```bash
-npx skills add anthropics/claude-plugins-official
+npx skills add anthropics/claude-plugins-official \
+  --skill agent-development command-development hook-development \
+    mcp-integration plugin-settings plugin-structure skill-development
 ```
 
-One naming difference: the official repository's hookify rule-writing skill
-is `writing-hookify-rules`, while older references and earlier versions of
-this project called it `writing-rules`. That is the same upstream guidance
-under its current name.
+### `hookify`
 
-Several adaptations reference material available separately upstream:
+Add the rule-writing guide. Its install name is `writing-hookify-rules`, even
+though the upstream source directory is named `writing-rules`.
 
-* `plugin-dev` is an overview. Its component guidance — `hook-development`,
-  `mcp-integration`, `plugin-structure`, `plugin-settings`,
-  `agent-development`, `command-development`, and `skill-development` — is
-  upstream-only. Install the official skills alongside it for the full toolkit.
-* `hookify` covers the plugin and hook engine. The rule-authoring companion is
-  upstream-only as `writing-hookify-rules`.
-* `champion-kit` and `math-proof` supply persona instructions, not registered
-  subagents. Their upstream skills may refer to plugin-specific agent names;
-  installing both collections does not automatically connect them.
+```bash
+npx skills add anthropics/claude-plugins-official \
+  --skill writing-hookify-rules
+```
 
-Earlier versions of this repository bundled the nine skills above as local
-direct copies. This repository no longer ships them. Installing from upstream
-does not remove copies that are already installed in a workspace: check for
-and delete stale local copies yourself, and reinstall from upstream.
+### `claude-md-management`
+
+Our adaptation captures session learnings. Add the companion to audit and
+improve existing `CLAUDE.md` files.
+
+```bash
+npx skills add anthropics/claude-plugins-official \
+  --skill claude-md-improver
+```
+
+### `math-proof`
+
+Our adaptation provides judge and worker personas. Upstream provides `solo`
+for a single-session proof attempt and `siege` for parallel proof attempts.
+Use the [native plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/math-proof#install)
+to run `siege` with its registered subagents.
+
+```bash
+npx skills add anthropics/claude-plugins-official \
+  --skill solo siege
+```
+
+### `champion-kit`
+
+Our adaptation provides the evidence-gathering persona. Add the upstream
+skills for adoption workflows. Workflows that call `repo-scout` still need
+that subagent registered with the host.
+
+```bash
+npx skills add anthropics/claude-plugins-official \
+  --skill climb faq hackathon maturity office-hours patterns routines
+```
+
+**Other official skills**, such as `frontend-design`, are also available
+upstream. Browse them without installing: `npx skills add anthropics/claude-plugins-official --list`.
+If an older version of this project left direct copies in your workspace,
+remove the stale copies before reinstalling from upstream.
 
 ## What installs, and what does not
 
