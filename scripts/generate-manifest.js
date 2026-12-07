@@ -64,10 +64,14 @@ if (fs.existsSync(lockPath)) {
   }
 }
 
-// Environment variables override lockfile values (useful for CI)
-if (process.env.SOURCE_REPOSITORY) provenance.sourceRepository = process.env.SOURCE_REPOSITORY;
-if (process.env.SOURCE_COMMIT) provenance.sourceCommit = process.env.SOURCE_COMMIT;
-if (process.env.SCRIPTS_COMMIT) provenance.scriptsCommit = process.env.SCRIPTS_COMMIT;
+// Environment wins outright when any of it is set (CI always sets it); merging a
+// local lockfile into it would stamp a stale scripts commit. See manifest tests.
+if (process.env.SOURCE_REPOSITORY || process.env.SOURCE_COMMIT || process.env.SCRIPTS_COMMIT) {
+  for (const key of Object.keys(provenance)) delete provenance[key];
+  if (process.env.SOURCE_REPOSITORY) provenance.sourceRepository = process.env.SOURCE_REPOSITORY;
+  if (process.env.SOURCE_COMMIT) provenance.sourceCommit = process.env.SOURCE_COMMIT;
+  if (process.env.SCRIPTS_COMMIT) provenance.scriptsCommit = process.env.SCRIPTS_COMMIT;
+}
 
 const output = {
   name: 'claude-code-unplugged',
