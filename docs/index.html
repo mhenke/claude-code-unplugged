@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Claude Code Unplugged: Agent Skills Adapted from Claude Code Plugins</title>
-  <meta name="description" content="Agent skills adapted from Claude Code plugins and scripts. 12 adaptations are currently available; native hooks and existing upstream skills remain with the official plugins.">
+  <meta name="description" content="Agent skills adapted from Anthropic-maintained Claude Code plugins and scripts. Existing upstream skills and native integrations remain with the official plugins.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -1092,7 +1092,7 @@
     <div class="container hero-grid">
       <div class="hero-content">
         <h1 class="animate-in">Claude Code plugin workflows, available as skills</h1>
-        <p class="hero-subtitle animate-in delay-1">12 adaptations are available today. Install existing upstream skills directly; native plugins provide the hooks and integrations a skill cannot register.</p>
+        <p class="hero-subtitle animate-in delay-1">Plugin workflows adapted for other assistants. Install existing upstream skills directly; native plugins provide the hooks and integrations a skill cannot register.</p>
         <div class="hero-buttons animate-in delay-2">
           <a href="#get-started" class="btn-primary">Get Started</a>
           <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-secondary">View on GitHub</a>
@@ -1110,15 +1110,17 @@
         <pre tabindex="0" role="region" aria-label="Installation commands and skills" aria-describedby="hero-scroll-hint" data-scroll-hint="hero-scroll-hint"><span class="comment"># Install this collection</span>
 <span class="command">$</span> npx skills add mhenke/claude-code-unplugged
 
-<span class="comment"># 12 adapted skills, no native hook registration</span>
+<span class="comment"># Adapted skills, no native hook registration</span>
 <span class="comment"># Native plugins: /plugin install from the official marketplace</span>
 <span class="comment"># Direct upstream skills:</span>
 <span class="comment">$</span> <span class="keyword">npx skills add anthropics/claude-plugins-official</span>
 
-<span class="command">$</span> <span class="keyword">ls</span> skills/
+<span class="comment"># Collection includes:</span>
 feature-dev/          code-review/          commit-commands/
-pr-review-toolkit/    explanatory-output-style/  learning-output-style/
-ralph-wiggum/         security-guidance/    github-management/
+pr-review-toolkit/    code-simplifier/      code-modernization/
+claude-md-management/ explanatory-output-style/  learning-output-style/
+ralph-wiggum/         math-proof/           security-guidance/
+github-management/    mcp-tunnels/          champion-kit/
 plugin-dev/           hookify/              agent-sdk-dev/</pre>
         <p id="hero-scroll-hint" class="scroll-hint" hidden>Scroll horizontally to see the full example.</p>
       </div>
@@ -1154,7 +1156,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
           </div>
           <div class="feature-text">
             <div class="title-md">Coverage without duplication</div>
-            <p>12 adaptations are available today. Skills already shipped upstream are linked, not copied.</p>
+            <p>Plugin capabilities are adapted here. Skills already shipped upstream are linked, not copied.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-3">
@@ -1192,8 +1194,8 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
             </svg>
           </div>
           <div class="feature-text">
-            <div class="title-md">12 focused skills</div>
-            <p>Feature workflows, review prompts, output styles, security guidance, and plugin guidance.</p>
+            <div class="title-md">Focused skills</div>
+            <p>Development workflows, review personas, proof guidance, security, and plugin tools.</p>
           </div>
         </div>
         <div class="feature-item animate-in delay-3">
@@ -1216,7 +1218,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
     <div class="container">
       <div class="stats-row animate-in">
         <div class="stat">
-          <span class="stat-number">12</span>
+          <span class="stat-number">18</span>
           <span class="stat-label">Adapted Skills</span>
         </div>
         <div class="stat-divider"></div>
@@ -1237,14 +1239,14 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
   <section class="categories" id="categories">
     <div class="container">
       <div class="section-header">
-        <h2 class="animate-in">12 adapted skills, 4 categories</h2>
-        <p class="animate-in delay-1">Complementary to the official skills, not a superset. Hook-dependent behavior stays with the official plugins.</p>
+        <h2 class="animate-in">Adapted skills, four categories</h2>
+        <p class="animate-in delay-1">Complementary to the official skills, not a superset. Installing a skill does not register native hooks or agents.</p>
       </div>
       <div class="category-grid">
         <div class="category-card animate-in delay-1">
           <div class="category-header">
             <div class="title-md">Workflows and review</div>
-            <span class="category-count">4</span>
+            <span class="category-count">7</span>
           </div>
           <p>Development cycles, commit automation, and review personas.</p>
           <div class="category-skills">
@@ -1252,29 +1254,35 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
             <span class="skill-pill">code-review</span>
             <span class="skill-pill">commit-commands</span>
             <span class="skill-pill">pr-review-toolkit</span>
+            <span class="skill-pill">code-simplifier</span>
+            <span class="skill-pill">code-modernization</span>
+            <span class="skill-pill">claude-md-management</span>
           </div>
         </div>
         <div class="category-card animate-in delay-2">
           <div class="category-header">
-            <div class="title-md">Output styles and loops</div>
-            <span class="category-count">3</span>
+            <div class="title-md">Output and reasoning</div>
+            <span class="category-count">4</span>
           </div>
-          <p>Output styles plus the loop instructions behind ralph-wiggum.</p>
+          <p>Output styles, iterative guidance, and proof personas.</p>
           <div class="category-skills">
             <span class="skill-pill">explanatory-output-style</span>
             <span class="skill-pill">learning-output-style</span>
             <span class="skill-pill">ralph-wiggum</span>
+            <span class="skill-pill">math-proof</span>
           </div>
         </div>
         <div class="category-card animate-in delay-3">
           <div class="category-header">
-            <div class="title-md">Security and automation</div>
-            <span class="category-count">2</span>
+            <div class="title-md">Security and operations</div>
+            <span class="category-count">4</span>
           </div>
-          <p>Security review guidance and a GitHub script utility. Automatic reviews require the official plugin.</p>
+          <p>Security guidance, repository evidence, GitHub scripts, and tunnel setup.</p>
           <div class="category-skills">
             <span class="skill-pill">security-guidance</span>
             <span class="skill-pill">github-management</span>
+            <span class="skill-pill">champion-kit</span>
+            <span class="skill-pill">mcp-tunnels</span>
           </div>
         </div>
         <div class="category-card animate-in delay-1">
@@ -1301,7 +1309,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
         <p class="animate-in delay-1">Each skill is a directory with a SKILL.md file. YAML frontmatter carries the metadata; the body holds the instructions. Both you and your assistant can read it.</p>
         <p class="animate-in delay-2">But a skill is loaded as guidance, not as a plugin. Bundled hook configuration and hook scripts are just files in the directory until a host's plugin system registers them — installing the skill does not do that. The sample here ships inside a skill and still does not run by itself.</p>
         <div class="animate-in delay-3 mt-8">
-          <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-primary">Explore the 12 Skills</a>
+          <a href="https://github.com/mhenke/claude-code-unplugged" class="btn-primary">Explore the Skills</a>
         </div>
       </div>
       <div class="code-window animate-in delay-2">
@@ -1343,7 +1351,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
   <section class="cta-band" id="get-started">
     <div class="cta-inner">
       <h2 class="animate-in">Get started</h2>
-      <p class="animate-in delay-1">Install the 12 adapted skills with one command. Skills the official repo already ships, and native plugin hooks, come from upstream.</p>
+      <p class="animate-in delay-1">Install the adapted skills with one command. Skills the official repo already ships, and native plugin integrations, come from upstream.</p>
       <div class="install-command animate-in delay-2">
         <span>npx skills add mhenke/claude-code-unplugged</span>
         <button id="copyBtn" aria-label="Copy command" aria-describedby="copy-status">
@@ -1391,7 +1399,7 @@ plugin-dev/           hookify/              agent-sdk-dev/</pre>
             </svg>
             <span class="footer-brand-text">Claude Code Unplugged</span>
           </div>
-          <p>12 agent skills adapted from Claude Code plugins and scripts. Not a drop-in replacement, and not affiliated with Anthropic.</p>
+          <p>Agent skills adapted from Claude Code plugins and scripts. Not a drop-in replacement, and not affiliated with Anthropic.</p>
         </div>
         <div class="footer-column">
           <h3>Skills</h3>

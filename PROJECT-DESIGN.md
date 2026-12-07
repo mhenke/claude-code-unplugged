@@ -89,6 +89,7 @@ The extraction pipeline is a thin orchestrator (`scripts/extract.js`) that deleg
 ```
 extract.js (orchestrator, ~100 lines)
   ├── pipeline/merge-commands.js     — Merge commands + agents into unified skills
+  ├── pipeline/code-modernization.js — Package modernization workflows and helpers
   ├── pipeline/output-styles.js      — Extract output style skills
   ├── pipeline/security-guidance.js  — Translate security guidance plugin
   └── pipeline/github-management.js  — Package GitHub management scripts as skill
@@ -158,9 +159,10 @@ claude-code-unplugged/
 │   │
 │   ├── pipeline/                 # Extraction pipeline stage modules
 │   │   ├── merge-commands.js     # Stage 1: Merge commands + agents
-│   │   ├── output-styles.js      # Stage 2: Output styles
-│   │   ├── security-guidance.js  # Stage 3: Security guidance
-│   │   └── github-management.js  # Stage 4: GitHub management
+│   │   ├── code-modernization.js # Stage 2: Modernization workflows
+│   │   ├── output-styles.js      # Stage 3: Output styles
+│   │   ├── security-guidance.js  # Stage 4: Security guidance
+│   │   └── github-management.js  # Stage 5: GitHub management
 │   │
 │   └── test/                     # Test suite
 │       ├── validate.test.js
@@ -179,7 +181,7 @@ claude-code-unplugged/
 │   ├── specs/                    # Finalized specs
 │   └── changes/                  # In-progress change proposals
 │
-└── skills/                       # 12 synthesized skill directories
+└── skills/                       # 18 synthesized skill directories
     ├── commit-commands/
     │   └── SKILL.md
     ├── code-review/
@@ -190,7 +192,7 @@ claude-code-unplugged/
     ├── github-management/
     │   ├── SKILL.md
     │   └── scripts/
-    └── ... (8 more)
+    └── ... (14 more)
 ```
 
 ---

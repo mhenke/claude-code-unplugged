@@ -2,10 +2,10 @@
 
 ## Product
 
-Installable agent skills adapted from Claude Code plugins. The goal is to
-cover plugin capabilities not already published as upstream skills. Today,
-12 skills are synthesized from commands, agents, hook scripts, and
-documentation and packaged as standard `SKILL.md` directories. Distributed
+Installable agent skills adapted from Anthropic-maintained Claude Code plugins.
+The goal is to cover plugin capabilities not already published as upstream
+skills. Today, 18 skills are synthesized from commands, agents, hook scripts,
+and documentation and packaged as standard `SKILL.md` directories. Distributed
 via `npx skills add`. The extraction tools have zero npm dependencies.
 
 This is not the official plugin distribution, not a drop-in replacement for
@@ -68,21 +68,19 @@ system.
 
 ## Scope Boundaries
 
-- **Included:** twelve adapted skills — feature-dev, code-review,
-  commit-commands, pr-review-toolkit, explanatory-output-style,
-  learning-output-style, ralph-wiggum, security-guidance, github-management,
-  plugin-dev, hookify, agent-sdk-dev.
+- **Included:** 17 first-party plugin adaptations plus the separate
+  `github-management` utility. The complete plugin classification lives in
+  `sync-plugins.json`; new unclassified first-party plugins appear in sync PRs.
 - **Excluded by design:** skills already available directly from
   `anthropics/claude-plugins-official` — agent-development, command-development,
   frontend-design, hook-development, mcp-integration, plugin-settings,
   plugin-structure, skill-development, and writing-rules (upstream name:
   writing-hookify-rules).
-- **Partial by design:** `plugin-dev` is an overview whose component guidance
-  lives in the upstream component skills, and `hookify` points at the upstream
-  rule-authoring skill. Users who want the full toolkit install those from the
-  official repository; they are not bundled here and are not auto-installed.
-- **Separate utility:** `github-management` is packaged from scripts in
-  Anthropic's `claude-code` repository, not from an official plugin.
+- **Partial by design:** `plugin-dev`, `hookify`, `champion-kit`, and
+  `math-proof` reference separately installed upstream skills or native
+  agents. Installing a skill does not register those agents.
+- **Separate utility:** `github-management` packages scripts from Anthropic's
+  `claude-code` repository; some target that repository and can post comments.
 - **Out of scope:** claiming cross-harness equivalence, auto-installing hooks,
   removing previously installed copies, or providing native Claude Code
   commands and agents without the official plugin.

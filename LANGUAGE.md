@@ -193,6 +193,6 @@ generalized stage rather than an ad-hoc script.
 |---|---|---|---|
 | Shared lib | `scripts/lib/platform.js` | `cleanAndNeutralize(text)`, `findNeutralityViolations(text, filePath)` | 73 lines of regex patterns and string transforms |
 | Pipeline stage | `scripts/pipeline/merge-commands.js` | `mergeCommandsAndAgents(sourceDir, targetDir)` | Combining command and agent instructions |
-| Orchestrator | `scripts/extract.js` | Sequential invocation of 4 stages | Pipeline wiring, not business logic |
+| Orchestrator | `scripts/extract.js` | Sequential invocation of 5 stages | Pipeline wiring, not business logic |
 | Test module | `scripts/test/lib/platform.test.js` | 8 test cases exercising exported functions | Assertions against known text patterns |
 | Skill | `skills/security-guidance/` | SKILL.md frontmatter + instruction body | scripts/ + .claude-plugin/ resources |

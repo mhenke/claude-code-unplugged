@@ -11,6 +11,47 @@ const { cleanAndNeutralize, renamePath } = require('../lib/platform');
 const { writeSkillMd } = require('../lib/skill-md');
 const { copyRecursiveSync } = require('../lib/files');
 
+const UPSTREAM_REPO_URL = 'https://github.com/anthropics/claude-plugins-official';
+const UPSTREAM_RAW_URL = 'https://raw.githubusercontent.com/anthropics/claude-plugins-official/main';
+const UPSTREAM_SOURCE_DIRS = { 'ralph-wiggum': 'ralph-loop' };
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.avif']);
+
+/**
+ * Rewrite relative links and image sources in an upstream README to absolute
+ * official upstream repository URLs, so the overview keeps pointing at the
+ * source assets and documents that are not bundled with the skill.
+ *
+ * @param {string} markdown    README content
+ * @param {string} pluginName  Plugin name in the local (mapped) source tree
+ */
+function absolutizeReadmeReferences(markdown, pluginName, localPluginDir) {
+  const sourceRepoPath = `plugins/${UPSTREAM_SOURCE_DIRS[pluginName] || pluginName}`;
+
+  const toUrl = (reference) => {
+    if (!reference || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(reference) || reference.startsWith('#')) return reference;
+    const [target, ...rest] = reference.split(/(?=[#?])/);
+    const suffix = rest.join('');
+    if (!target) return reference;
+    const resolved = path.posix.normalize(path.posix.join(sourceRepoPath, target));
+    if (IMAGE_EXTENSIONS.has(path.posix.extname(target).toLowerCase())) {
+      return `${UPSTREAM_RAW_URL}/${resolved}${suffix}`;
+    }
+    // A file gets a blob URL, a directory (or unknown target) gets a tree URL.
+    const localPath = localPluginDir && path.join(localPluginDir, target);
+    const isFile = localPath && fs.existsSync(localPath) && fs.statSync(localPath).isFile();
+    return `${UPSTREAM_REPO_URL}/${isFile ? 'blob' : 'tree'}/main/${resolved}${suffix}`;
+  };
+
+  const rewriteOutsideFences = (text) => text
+    .split(/(^```[\s\S]*?^```$)/m)
+    .map((chunk, index) => (index % 2 === 1 ? chunk : chunk
+      .replace(/(<img\b[^>]*?\bsrc=")([^"]+)(")/g, (_, pre, url, post) => `${pre}${toUrl(url)}${post}`)
+      .replace(/(\]\()([^)\s]+)(\s+"[^"]*")?(\))/g, (_, open, url, title = '', close) => `${open}${toUrl(url)}${title}${close}`)))
+    .join('');
+
+  return rewriteOutsideFences(markdown);
+}
+
 const mergedSkillsConfig = [
   { plugin: 'commit-commands', skill: 'commit-commands', title: 'Commit Workflows', defaultDesc: 'Git commit and repository workflows' },
   { plugin: 'code-review', skill: 'code-review', title: 'Code Reviewer', defaultDesc: 'Automated PR and code reviewer guidelines' },
@@ -20,6 +61,11 @@ const mergedSkillsConfig = [
   { plugin: 'plugin-dev', skill: 'plugin-dev', title: 'Plugin Development Helpers', defaultDesc: 'Development assistance for creating CLI plugins' },
   { plugin: 'hookify', skill: 'hookify', title: 'Hookify Extensions', defaultDesc: 'Extensible user-configured prompt hooks' },
   { plugin: 'ralph-wiggum', skill: 'ralph-wiggum', title: 'Ralph Feedback Loop', defaultDesc: 'Iterative feedback loop commands' },
+  { plugin: 'code-simplifier', skill: 'code-simplifier', title: 'Code Simplifier', defaultDesc: 'Code simplification persona focused on clarity, consistency, and maintainability' },
+  { plugin: 'mcp-tunnels', skill: 'mcp-tunnels', title: 'MCP Tunnels', defaultDesc: 'Connect Claude to a private MCP server through an Anthropic MCP tunnel' },
+  { plugin: 'claude-md-management', skill: 'claude-md-management', title: 'CLAUDE.md Management', defaultDesc: 'Maintain and improve CLAUDE.md files with session learnings' },
+  { plugin: 'champion-kit', skill: 'champion-kit', title: 'Champion Kit', defaultDesc: 'Champion workflows for hackathons, office hours, adoption steps, and maturity reports' },
+  { plugin: 'math-proof', skill: 'math-proof', title: 'Math Proof', defaultDesc: 'Structured multi-agent workflow for hard mathematics problems', readmeStyle: 'reference' },
 ];
 
 /**
@@ -43,18 +89,30 @@ function mergeCommandsAndAgents(sourcePath, skillsDestDir) {
 
     let body = `# ${config.title}\n\n`;
     const hasHooks = fs.existsSync(path.join(pluginPath, 'hooks'));
+    const agentsPath = path.join(pluginPath, 'agents');
+    const hasAgents = fs.existsSync(agentsPath) && fs.statSync(agentsPath).isDirectory();
+    const notices = [];
     if (hasHooks) {
-      body += `## Using this skill\n\nInstalling this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.\n\n`;
+      notices.push(`Installing this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.`);
+    }
+    if (hasAgents) {
+      notices.push(`> **Installing this skill does not register the upstream plugin's subagents.** It also does not enforce the tool restrictions those agent definitions declare. The personas below are reference instructions: apply them yourself in the current session or add them to your host's own agent configuration. Plugin-specific agent names and launch instructions mentioned in the material below may require host-specific setup before they exist.`);
+    }
+    notices.push(`Installing this skill does not register upstream plugin slash commands. Descriptions of commands and any plugin-specific invocation syntax below are reference material, not a promise that those commands exist here.`);
+    if (notices.length) {
+      body += `## Using this skill\n\n${notices.join('\n\n')}\n\n`;
     }
 
     const upstreamSkillsDir = path.join(pluginPath, 'skills');
     if (fs.existsSync(upstreamSkillsDir)) {
+      const sourceRepoPath = `plugins/${UPSTREAM_SOURCE_DIRS[config.plugin] || config.plugin}`;
       const upstreamSkills = [];
       for (const entry of fs.readdirSync(upstreamSkillsDir).sort()) {
         const skillFile = path.join(upstreamSkillsDir, entry, 'SKILL.md');
         if (!fs.existsSync(skillFile)) continue;
         const name = parseSkillFrontmatter(fs.readFileSync(skillFile, 'utf8')).name || entry;
-        upstreamSkills.push(name === entry ? `- \`${name}\`` : `- \`${name}\` (source directory \`${entry}\`)`);
+        const label = name === entry ? `- \`${name}\`` : `- \`${name}\` (source directory \`${entry}\`)`;
+        upstreamSkills.push(`${label} — [instructions](${UPSTREAM_REPO_URL}/blob/main/${sourceRepoPath}/skills/${entry}/SKILL.md)`);
       }
       if (upstreamSkills.length) {
         body += `## Related upstream skills\n\nThese skills are available separately from [the official upstream repository](https://github.com/anthropics/claude-plugins-official) and are not bundled here. Install the ones you need using their upstream names:\n\n${upstreamSkills.join('\n')}\n\n`;
@@ -65,7 +123,15 @@ function mergeCommandsAndAgents(sourcePath, skillsDestDir) {
     const readmePath = path.join(pluginPath, 'README.md');
     if (fs.existsSync(readmePath)) {
       const readme = fs.readFileSync(readmePath, 'utf8');
-      body += `## ${hasHooks ? 'Upstream plugin overview (reference)' : 'Overview'}\n\n${readme.trim()}\n\n`;
+      if (config.readmeStyle === 'reference') {
+        // Its README is operational guidance for the upstream plugin's own
+        // skills, so embed only a pointer: hosting setup, costs and security
+        // notes stay with the source instead of being neutralized into fiction.
+        const upstreamRepoPath = `plugins/${UPSTREAM_SOURCE_DIRS[config.plugin] || config.plugin}`;
+        body += `## Upstream plugin overview (reference)\n\nThe upstream README is the authoritative guide and is not reproduced here, because it is written for the plugin's own invocation and skills. It covers source-host installation and environment setup, output limits, and cost and security guidance. Read it at [${upstreamRepoPath}/README.md](${UPSTREAM_REPO_URL}/blob/main/${upstreamRepoPath}/README.md).\n\n`;
+      } else {
+        body += `## ${hasHooks ? 'Upstream plugin overview (reference)' : 'Overview'}\n\n${absolutizeReadmeReferences(readme.trim(), config.plugin, pluginPath)}\n\n`;
+      }
     } else {
       body += `${config.defaultDesc}.\n\n`;
     }
@@ -89,8 +155,7 @@ function mergeCommandsAndAgents(sourcePath, skillsDestDir) {
     }
 
     // Try merging agents
-    const agentsPath = path.join(pluginPath, 'agents');
-    if (fs.existsSync(agentsPath) && fs.statSync(agentsPath).isDirectory()) {
+    if (hasAgents) {
       body += `## Specialized Subagent Personas\n\n`;
       const files = fs.readdirSync(agentsPath).filter(f => f.endsWith('.md'));
       for (const file of files) {

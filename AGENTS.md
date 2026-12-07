@@ -11,7 +11,7 @@ npm test                              # CLI integration tests: validate, generat
 npm run test:all                      # lib and pipeline stage tests
 npm run validate                      # validate all skills (exits 0 on success, 1 on failure)
 npm run check-lock                    # check skills-lock.json staleness
-npm run extract -- --source <path> --target <path> --commit auto --repository <url>   # run 4-stage extraction pipeline
+npm run extract -- --source <path> --target <path> --commit auto --repository <url>   # run 5-stage extraction pipeline
 npm run generate-manifest             # regenerate skills.json from skill directories
 ```
 
@@ -20,9 +20,9 @@ Env vars: `SKILLS_DIR` (override skills path, default `./skills`), `SKILL_VERSIO
 ## Architecture
 
 - **`scripts/lib/`** — 11 shared modules: `cli.js`, `context.js`, `discover-skills.js`, `files.js`, `frontmatter.js`, `gates.js`, `lockfile.js`, `pipeline-registry.js`, `platform.js`, `skill-md.js`, `validate-skill.js`
-- **`scripts/pipeline/`** — 4 sequential extraction stages: `merge-commands` → `output-styles` → `security-guidance` → `github-management`
+- **`scripts/pipeline/`** — 5 sequential extraction stages: `merge-commands` → `code-modernization` → `output-styles` → `security-guidance` → `github-management`
 - **`scripts/test/`** — Tests per lib module + integration tests for validate/manifest/extract
-- **`sync-plugins.json`** — allowlist of upstream plugins to extract, plus the plugin source (`anthropics/claude-plugins-official`) and scripts source (`anthropics/claude-code`) URLs. Edit this to add or drop a plugin; the sync workflow stages only what it lists.
+- **`sync-plugins.json`** — upstream source URLs and first-party plugin classifications: `plugins` are extracted, `upstreamSkills` are installed upstream, and `nativeIntegrations` require host support. Sync PRs report new unclassified first-party plugins.
 
 ## Invariants
 
@@ -87,7 +87,7 @@ Optional subdirectories: `scripts/`, `references/`, `examples/`. Version and sou
 
 ## Content rules
 
-- **Platform-neutral**: no "Claude Code", `hooks.json`, `${CLAUDE_PLUGIN_ROOT}`, `.claude/` paths, or `/command` syntax — enforced by `scripts/lib/platform.js`
+- **Platform-neutral skill instructions**: no "Claude Code", `hooks.json`, `${CLAUDE_PLUGIN_ROOT}`, `.claude/` paths, or `/command` syntax in `SKILL.md` — enforced by `scripts/lib/platform.js`. The GitHub management utility retains its original executable scripts and repository-specific text so their behavior is not silently changed.
 - **Model-tier neutral**: no provider-specific model tier names (haiku, sonnet, opus) except in exempt skills — enforced by `scripts/lib/platform.js`
 - Skills are ported source artifacts, not agent instructions for this repo
 

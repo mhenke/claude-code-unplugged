@@ -1,10 +1,10 @@
 # Claude Code Unplugged
 
-Claude Code plugin capabilities packaged as installable agent skills. The
-goal is to cover plugin functionality that is not already published as an
-upstream skill. The collection currently contains 12 adaptations assembled
-from commands, agents, hook scripts, and documentation, with helper files
-where the source carried them.
+Anthropic-maintained Claude Code plugin capabilities packaged as installable
+agent skills. The goal is to cover plugin functionality that is not already
+published as an upstream skill. The collection currently contains 18
+adaptations assembled from commands, agents, hook scripts, and documentation,
+with helper files where the source carried them.
 
 This is not a drop-in replacement for the official plugins, and not a mirror
 of them. Skills that the official repository already ships directly are
@@ -62,6 +62,9 @@ the host is not choosing between duplicates.
 *   [code-review](skills/code-review/SKILL.md): Multi-persona PR and code review guidance.
 *   [commit-commands](skills/commit-commands/SKILL.md): Git commit and repository lifecycle workflows.
 *   [pr-review-toolkit](skills/pr-review-toolkit/SKILL.md): Review prompts for catching silent failures and other defects.
+*   [code-simplifier](skills/code-simplifier/SKILL.md): A standalone code-clarity and maintainability persona.
+*   [code-modernization](skills/code-modernization/SKILL.md): Legacy-code assessment, modernization, and verification workflows with supporting tools.
+*   [claude-md-management](skills/claude-md-management/SKILL.md): Capture session learnings in project instruction files.
 
 ### Output styles and loops
 *   [explanatory-output-style](skills/explanatory-output-style/SKILL.md): An educational output style that adds inline insights.
@@ -76,10 +79,35 @@ the host is not choosing between duplicates.
 *   [hookify](skills/hookify/SKILL.md): Guidance and scripts for creating custom prompt hooks, including a Python hook engine. The companion rule-writing skill is upstream-only as `writing-hookify-rules`. Its hook configuration is bundled as a file; no install method here registers it with a host.
 
 ### A separate utility
-*   [github-management](skills/github-management/SKILL.md): GitHub issue and PR lifecycle scripts. This is **not** from an official plugin — it is packaged from scripts in Anthropic's `claude-code` repository, so it has no upstream plugin install to match. It expects `gh` plus Node/`tsx`.
+*   [github-management](skills/github-management/SKILL.md): GitHub issue and PR lifecycle scripts from Anthropic's `claude-code` repository, not an official plugin. Some scripts target `anthropics/claude-code` directly or require a GitHub Actions event; inspect targets and permissions before running them.
 
 ### SDK development
 *   [agent-sdk-dev](skills/agent-sdk-dev/SKILL.md): Agent SDK application guidelines.
+
+### Reasoning and integrations
+*   [champion-kit](skills/champion-kit/SKILL.md): The upstream repository-evidence scout persona.
+*   [math-proof](skills/math-proof/SKILL.md): Proof-worker and judge personas for hosts that support equivalent delegation.
+*   [mcp-tunnels](skills/mcp-tunnels/SKILL.md): A Docker-based setup workflow for Anthropic MCP tunnels, requiring an Anthropic Console account and Docker.
+
+---
+
+## First-party plugin coverage
+
+At the pinned upstream commit, the 41 Anthropic-maintained marketplace plugins
+are classified below. Third-party marketplace entries are outside this scope.
+Some adapted plugins also publish upstream skills; those remain upstream.
+
+| Distribution | Plugins |
+|---|---|
+| Adapted here | `agent-sdk-dev`, `champion-kit`, `claude-md-management`, `code-modernization`, `code-review`, `code-simplifier`, `commit-commands`, `explanatory-output-style`, `feature-dev`, `hookify`, `learning-output-style`, `math-proof`, `mcp-tunnels`, `plugin-dev`, `pr-review-toolkit`, `ralph-loop`, `security-guidance` |
+| Existing upstream skills | `claude-code-setup`, `cwc-makers`, `frontend-design`, `math-olympiad`, `mcp-server-dev`, `playground`, `project-artifact`, `receipts`, `session-report`, `skill-creator` |
+| Native integration required | `claude-security`, `theme-examples`, and the `clangd-lsp`, `csharp-lsp`, `gopls-lsp`, `jdtls-lsp`, `kotlin-lsp`, `lua-lsp`, `php-lsp`, `pyright-lsp`, `ruby-lsp`, `rust-analyzer-lsp`, `swift-lsp`, and `typescript-lsp` plugins |
+
+The full Claude Security workflow requires its native host tools; its existing
+skills can still be installed upstream. The hardware onboarding command in
+`cwc-makers` invokes its existing upstream skill and needs a physical device
+and external scripts. A skill install does not register LSP servers or desktop
+theme hooks. The sync PR reports newly added, unclassified first-party plugins.
 
 ---
 
@@ -102,8 +130,7 @@ is `writing-hookify-rules`, while older references and earlier versions of
 this project called it `writing-rules`. That is the same upstream guidance
 under its current name.
 
-Two of the 12 skills point at material that lives upstream, so read the
-dependency before assuming one install covers everything:
+Several adaptations reference material available separately upstream:
 
 * `plugin-dev` is an overview. Its component guidance — `hook-development`,
   `mcp-integration`, `plugin-structure`, `plugin-settings`,
@@ -111,6 +138,9 @@ dependency before assuming one install covers everything:
   upstream-only. Install the official skills alongside it for the full toolkit.
 * `hookify` covers the plugin and hook engine. The rule-authoring companion is
   upstream-only as `writing-hookify-rules`.
+* `champion-kit` and `math-proof` supply persona instructions, not registered
+  subagents. Their upstream skills may refer to plugin-specific agent names;
+  installing both collections does not automatically connect them.
 
 Earlier versions of this repository bundled the nine skills above as local
 direct copies. This repository no longer ships them. Installing from upstream
@@ -120,9 +150,8 @@ and delete stale local copies yourself, and reinstall from upstream.
 ## What installs, and what does not
 
 **What you get.** Each skill is a directory with a `SKILL.md` containing YAML
-frontmatter and instructions, plus references and scripts where the upstream
-source carried them. Most of the twelve skills are instructions only; four
-currently bundle helper files, including shell, Python, and TypeScript scripts.
+frontmatter and instructions, plus references and scripts where applicable.
+Some helpers require shell, Python, or TypeScript runtimes.
 
 **What you do not get.** Copying a hook config or hook script into a skill
 directory does not make your assistant run it. Hosts execute hooks only when
@@ -141,12 +170,14 @@ Code-specific references are replaced with tool-agnostic equivalents (for
 example `Claude Code` becomes `coding assistant`, `.claude/` becomes
 `.agent/`), and plugin assets are merged into skill bodies. Behavior depends
 on the host and the model, and is not guaranteed to match upstream.
+The `github-management` executable scripts retain their upstream
+repository-specific behavior and text; review each one before running it.
 
-**Requirements.** The instructions are plain English, but some bundled helpers
-need a runtime: `security-guidance` and `hookify` expect Python 3.8+;
-`github-management` expects `gh` and Node/`tsx`; `ralph-wiggum` needs a POSIX
-shell for its scripts. Check each skill's own text before relying on its
-scripts.
+**Requirements.** Some bundled helpers need a runtime: `security-guidance`,
+`hookify`, and `code-modernization` use Python; `github-management` expects
+`gh` and Node/`tsx`; `ralph-wiggum` needs a POSIX shell. `mcp-tunnels` needs
+Docker and an Anthropic Console account. Check each skill's own text and
+source-specific dependencies before use.
 
 ## Verify what loaded
 

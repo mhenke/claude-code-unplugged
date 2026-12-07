@@ -10,6 +10,7 @@ const fs = require('fs');
 const cp = require('child_process');
 const { printUsage, parseArgs } = require('./lib/cli');
 const { mergeCommandsAndAgents } = require('./pipeline/merge-commands');
+const { processCodeModernization } = require('./pipeline/code-modernization');
 const { processOutputStyles } = require('./pipeline/output-styles');
 const { processSecurityGuidance } = require('./pipeline/security-guidance');
 const { processGitHubManagement } = require('./pipeline/github-management');
@@ -88,6 +89,7 @@ function main() {
 
   const stages = [
     { name: 'Merging Commands and Agents', fn: mergeCommandsAndAgents },
+    { name: 'Packaging Code Modernization Skill', fn: processCodeModernization },
     { name: 'Processing Output Styles', fn: processOutputStyles },
     { name: 'Translating Security Guidance', fn: processSecurityGuidance },
     { name: 'Packaging GitHub Management Skill', fn: processGitHubManagement },

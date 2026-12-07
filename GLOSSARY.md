@@ -7,6 +7,9 @@ Terms for adapting upstream plugins into agent skills.
 **Source plugin**: An upstream package that can contain skills, commands,
 agents, and hooks. A plugin can produce more than one **skill**.
 
+**First-party plugin**: A plugin maintained by Anthropic, rather than a
+third-party plugin listed in the same marketplace.
+
 **Source asset**: An upstream artifact used to produce a **skill**, such as a
 plugin command, agent definition, hook, or existing skill.
 
