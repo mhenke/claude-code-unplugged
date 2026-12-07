@@ -151,8 +151,8 @@
     }
   ],
   "provenance": {
-    "sourceCommit": "47b2221ef66c75c7595190e2271160123894f268",
     "sourceRepository": "https://github.com/anthropics/claude-plugins-official.git",
+    "sourceCommit": "47b2221ef66c75c7595190e2271160123894f268",
     "scriptsCommit": "cf4609ea088d62d0e7c6b8bf1a5123218a8a3c4a"
   }
 }
