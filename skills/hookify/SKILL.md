@@ -1,6 +1,6 @@
 ---
 name: hookify
-description: Extensible user-configured prompt hooks
+description: "Extensible user-configured prompt hooks"
 ---
 
 # Hookify Extensions
@@ -9,11 +9,17 @@ description: Extensible user-configured prompt hooks
 
 Installing this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.
 
+The bundled hook configuration uses `$PLUGIN_ROOT` for this skill directory. Set it to the absolute skill directory and adapt and register the configuration with a compatible host; copying the file alone does not activate it.
+
+> **Installing this skill does not register the upstream plugin's subagents.** It also does not enforce the tool restrictions those agent definitions declare. The personas below are reference instructions: apply them yourself in the current session or add them to your host's own agent configuration. Plugin-specific agent names and launch instructions mentioned in the material below may require host-specific setup before they exist.
+
+Installing this skill does not register upstream plugin slash commands. Any command descriptions or plugin-specific invocation syntax below is reference material, not a promise that those commands exist here.
+
 ## Related upstream skills
 
 These skills are available separately from [the official upstream repository](https://github.com/anthropics/claude-plugins-official) and are not bundled here. Install the ones you need using their upstream names:
 
-- `writing-hookify-rules` (source directory `writing-rules`)
+- `writing-hookify-rules` (source directory `writing-rules`) — [instructions](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/hookify/skills/writing-rules/SKILL.md)
 
 ## Upstream plugin overview (reference)
 
@@ -661,7 +667,7 @@ Use Python regex syntax:
 
 5. Create more rules as you encounter unwanted behaviors
 
-For more examples, check the `PLUGIN_ROOT/examples/` directory.
+For more examples, check the `$PLUGIN_ROOT/examples/` directory.
 
 ---
 
@@ -974,7 +980,7 @@ Example:
 /hookify Warn me when I use console.log
 ```
 
-Check `PLUGIN_ROOT/examples/` for example rule files.
+Check `$PLUGIN_ROOT/examples/` for example rule files.
 ```
 
 ---

@@ -15,6 +15,9 @@ const TRACKED_PATTERNS = [
   'scripts/',
   'examples/',
   'references/',
+  'assets/',
+  'workflows/',
+  'LICENSE',
   'manifest.json',
   '.claude-plugin/',
 ];
@@ -61,8 +64,8 @@ function listFilesRecursive(dirPath, prefix = '') {
  * @returns {string} hex digest
  */
 function computeHash(filePath) {
-  const content = fs.readFileSync(filePath, 'utf8');
-  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+  const content = fs.readFileSync(filePath);
+  return crypto.createHash('sha256').update(content).digest('hex');
 }
 
 /**

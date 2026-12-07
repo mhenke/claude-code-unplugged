@@ -86,7 +86,7 @@ describe('frontmatter.js normalizeSkillFrontmatter', () => {
   it('rewrites frontmatter to name+description form', () => {
     const content = '---\nname: old-name\ndescription: A skill\ncustom: extra\n---\n\nBody';
     const result = normalizeSkillFrontmatter(content, 'new-name');
-    assert.match(result, /^---\nname: new-name\ndescription: A skill\n---/);
+    assert.match(result, /^---\nname: new-name\ndescription: "A skill"\n---/);
     assert.ok(result.includes('\n\nBody'));
   });
 
@@ -94,14 +94,14 @@ describe('frontmatter.js normalizeSkillFrontmatter', () => {
     const content = '---\nname: old-name\ndescription: A skill\n---\n\nBody';
     const result = normalizeSkillFrontmatter(content, 'new-name');
     assert.ok(result.includes('name: new-name'));
-    assert.ok(result.includes('description: A skill'));
+    assert.ok(result.includes('description: "A skill"'));
   });
 
   it('preserves description when no skillName', () => {
     const content = '---\nname: my-skill\ndescription: A test skill\n---\n\nBody';
     const result = normalizeSkillFrontmatter(content);
     assert.ok(result.includes('name: my-skill'));
-    assert.ok(result.includes('description: A test skill'));
+    assert.ok(result.includes('description: "A test skill"'));
   });
 
   it('returns content unchanged if no frontmatter', () => {

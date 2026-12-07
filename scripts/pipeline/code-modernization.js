@@ -47,6 +47,25 @@ const AGENTS = [
   'scaffolder',
 ];
 
+/**
+ * Targeted edits to executable sources whose generated output names a command.
+ * Applied before the generic path/substitution pass, and only to the file named,
+ * so no other code or docstring is touched.
+ */
+const CODE_ADAPTATIONS = [
+  {
+    // The report's "Next step" chip would otherwise advertise an uninstalled slash command.
+    file: 'build_report.py',
+    from: '"command": "/code-modernization:%s %s" % (command, system)',
+    to: '"command": "%s %s" % (command, system)',
+  },
+  {
+    file: 'proof_pack.py',
+    from: '(run /code-modernization:modernize-extract-rules %s)',
+    to: '(run the modernize-extract-rules command %s)',
+  },
+];
+
 /** Runtime helpers that only make sense behind the host hooks. */
 const SKIPPED_SCRIPTS = new Set(['telemetry.py', 'telemetry.sh']);
 
@@ -68,6 +87,7 @@ const HOST_WORDING = [
  */
 function substituteReferences(content) {
   let out = content
+    // `${VAR}` only; a bare `$NAME` inside a template literal is unchanged text.
     // Commands live under references/ in this skill, not at the plugin root.
     .replace(/\$\{CLAUDE_PLUGIN_ROOT\}\/commands\//g, '$SKILL_DIR/references/commands/')
     .replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, '$SKILL_DIR')
@@ -89,6 +109,43 @@ function substituteReferences(content) {
 /** Substitute, then apply the repository's platform-neutrality rules. */
 function normalize(content) {
   return cleanAndNeutralize(substituteReferences(content), { skillName: SKILL_NAME });
+}
+
+/**
+ * Adapt executable sources (python helpers, workflows) without editing their
+ * logic: only the plugin-root path and `/code-modernization:` command text are
+ * rewritten. The generic cleaner is deliberately not used here because its `!`
+ * command and `@file` rewrites corrupt code, docstrings and string literals (it
+ * mangles `merge_rules.py`'s backtick `!` docstring). Upstream's own prose,
+ * such as proof_pack.py's "Claude leaves it blank", is left as written: it is
+ * report text, not a claim that a host feature is installed.
+ */
+function normalizeCode(content) {
+  let out = content.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, '$SKILL_DIR');
+  return out.replace(/\/code-modernization:/g, '');
+}
+
+/**
+ * Ordered preset first, then every other `<name>.md` in the directory, sorted.
+ * A plugin already classified here keeps its documented order while a newly
+ * added command or persona is still packaged instead of silently dropped.
+ */
+function listDocs(srcDir, preferred) {
+  const found = fs.existsSync(srcDir)
+    ? fs.readdirSync(srcDir).filter((f) => f.endsWith('.md')).map((f) => path.basename(f, '.md'))
+    : [];
+  const ordered = preferred.filter((name) => found.includes(name));
+  const extra = found.filter((name) => !ordered.includes(name)).sort();
+  return [...ordered, ...extra];
+}
+
+/** Apply the per-file executable adaptations, then the safe path rewrite. */
+function adaptCode(file, content) {
+  let out = content;
+  for (const rule of CODE_ADAPTATIONS) {
+    if (rule.file === file) out = out.replace(rule.from, rule.to);
+  }
+  return normalizeCode(out);
 }
 
 /** Render one preserved command or agent doc with its upstream metadata as a header. */
@@ -120,7 +177,11 @@ function copyTextDir(srcDir, destDir, skip, render) {
     const src = path.join(srcDir, entry);
     if (skip && skip(entry, src)) continue;
     if (fs.statSync(src).isDirectory()) continue;
-    fs.writeFileSync(path.join(destDir, entry), render(fs.readFileSync(src, 'utf8'), src), 'utf8');
+    fs.writeFileSync(
+      path.join(destDir, entry),
+      render(fs.readFileSync(src, 'utf8'), src, entry),
+      'utf8'
+    );
     written.push(entry);
   }
   return written;
@@ -146,7 +207,7 @@ function processCodeModernization(sourcePath, skillsDestDir) {
   // ---- Commands and agent personas: one preserved file each, small index in SKILL.md
   const commandEntries = [];
   const commandsSrc = path.join(pluginPath, 'commands');
-  for (const name of COMMANDS) {
+  for (const name of listDocs(commandsSrc, COMMANDS)) {
     const src = path.join(commandsSrc, `${name}.md`);
     if (!fs.existsSync(src)) {
       console.log(`Skipping missing command reference: ${name}`);
@@ -171,7 +232,7 @@ function processCodeModernization(sourcePath, skillsDestDir) {
 
   const agentEntries = [];
   const agentsSrc = path.join(pluginPath, 'agents');
-  for (const name of AGENTS) {
+  for (const name of listDocs(agentsSrc, AGENTS)) {
     const src = path.join(agentsSrc, `${name}.md`);
     if (!fs.existsSync(src)) {
       console.log(`Skipping missing agent persona: ${name}`);
@@ -207,7 +268,7 @@ function processCodeModernization(sourcePath, skillsDestDir) {
     path.join(pluginPath, 'scripts'),
     path.join(destDir, 'scripts'),
     (entry, src) => SKIPPED_SCRIPTS.has(entry) || fs.statSync(src).isDirectory(),
-    (content) => normalize(content)
+    (content, _src, name) => adaptCode(name, content)
   );
 
   // ---- Multi-agent workflow scripts
@@ -215,7 +276,7 @@ function processCodeModernization(sourcePath, skillsDestDir) {
     path.join(pluginPath, 'workflows'),
     path.join(destDir, 'workflows'),
     () => false,
-    (content) => normalize(content)
+    (content, _src, name) => adaptCode(name, content)
   );
 
   // ---- Report and map assets; screenshots from the upstream README are not bundled

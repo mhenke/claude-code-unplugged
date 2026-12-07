@@ -1,9 +1,15 @@
 ---
 name: agent-sdk-dev
-description: Help developers build Agent SDK applications
+description: "Help developers build Agent SDK applications"
 ---
 
 # Agent SDK Development
+
+## Using this skill
+
+> **Installing this skill does not register the upstream plugin's subagents.** It also does not enforce the tool restrictions those agent definitions declare. The personas below are reference instructions: apply them yourself in the current session or add them to your host's own agent configuration. Plugin-specific agent names and launch instructions mentioned in the material below may require host-specific setup before they exist.
+
+Installing this skill does not register upstream plugin slash commands. Any command descriptions or plugin-specific invocation syntax below is reference material, not a promise that those commands exist here.
 
 ## Overview
 

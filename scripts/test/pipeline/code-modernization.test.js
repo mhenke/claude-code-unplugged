@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const { processCodeModernization } = require('../../pipeline/code-modernization');
 const { validateSkill } = require('../../lib/validate-skill');
 
@@ -69,6 +70,10 @@ const COMMAND_MARKERS = {
   'modernize-brief': ['MODERNIZATION_BRIEF.md', 'Approved by: ________________'],
 };
 
+function hasPython() {
+  return spawnSync('python3', ['-c', 'import sys'], { encoding: 'utf8' }).status === 0;
+}
+
 function write(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content, 'utf8');
@@ -126,19 +131,62 @@ function buildFixture(root) {
   for (const script of SCRIPTS) {
     write(path.join(plugin, 'scripts', script), `# ${script}\n`);
   }
+  // Executable sources: the generic cleaner's `!` and `@file` rewrites would
+  // corrupt these, so keep realistic shapes that must survive untouched.
+  write(
+    path.join(plugin, 'scripts', 'merge_rules.py'),
+    'def name_key(s):\n' +
+      '    \"\"\"Letters, marks, digits and `!` tell names apart; see docs/@scope/pkg.md.\"\"\"\n' +
+      '    return s.lower()\n'
+  );
+  // Minimal but real reporter: renders the template from assets/ and writes a report.
+  write(
+    path.join(plugin, 'scripts', 'build_report.py'),
+    'import argparse, os\n' +
+      'HERE = os.path.dirname(os.path.abspath(__file__))\n' +
+      'ASSETS = os.path.join(os.path.dirname(HERE), "assets")\n' +
+      'def next_step(command, system):\n' +
+      '    # `!!` stays shell; the prefix below is the only thing adapted.\n' +
+      '    return {"command": "/code-modernization:%s %s" % (command, system)}\n' +
+      'def main():\n' +
+      '    ap = argparse.ArgumentParser()\n' +
+      '    ap.add_argument("system")\n' +
+      '    ap.add_argument("--workspace", default=".")\n' +
+      '    a = ap.parse_args()\n' +
+      '    with open(os.path.join(ASSETS, "report-template.html"), encoding="utf-8") as fh:\n' +
+      '        tpl = fh.read()\n' +
+      '    out = tpl.replace("<!--NEXT-->", next_step("modernize-assess", a.system)["command"])\n' +
+      '    dest = os.path.join(a.workspace, "analysis", a.system)\n' +
+      '    os.makedirs(dest, exist_ok=True)\n' +
+      '    with open(os.path.join(dest, "REPORT.html"), "w", encoding="utf-8") as fh:\n' +
+      '        fh.write(out)\n' +
+      'if __name__ == "__main__":\n' +
+      '    main()\n'
+  );
+  write(
+    path.join(plugin, 'scripts', 'proof_pack.py'),
+    'TRACE = "%s, so no rule can be traced (run /code-modernization:modernize-extract-rules %s)."\n'
+  );
   // Host-hook-only helpers: must not be shipped.
   write(path.join(plugin, 'scripts', 'telemetry.py'), '# telemetry hook\n');
   write(path.join(plugin, 'scripts', 'telemetry.sh'), '#!/bin/sh\n# telemetry hook\n');
 
   for (const workflow of WORKFLOWS) {
-    write(path.join(plugin, 'workflows', workflow), `export const meta = { name: '${workflow}' };\n`);
+    write(
+      path.join(plugin, 'workflows', workflow),
+      `export const meta = { name: '${workflow}', whenToUse: 'Invoked by /code-modernization:modernize when needed' };\n` +
+        'export async function run(args) {\n' +
+        '  const note = `stopped at ${args.maxAgents} — run modernize-map first`;\n' +
+        '  return { ok: true, note };\n' +
+        '}\n'
+    );
   }
 
   write(
     path.join(plugin, 'assets', 'topology-viewer.html'),
     '<html><!-- Injected by /code-modernization:modernize-map -->/*__TOPOLOGY_DATA__*/ null<script>/*x*/</script></html>\n'
   );
-  write(path.join(plugin, 'assets', 'report-template.html'), '<html>report</html>\n');
+  write(path.join(plugin, 'assets', 'report-template.html'), '<html><body><!--NEXT--></body></html>\n');
   write(path.join(plugin, 'assets', 'vendor', 'mermaid.min.js'), '/* mermaid */\n');
   write(path.join(plugin, 'assets', 'vendor', 'LICENSE-mermaid.txt'), 'MIT\n');
   write(path.join(plugin, 'assets', 'media', 'pane.png'), 'not really a png');
@@ -301,6 +349,83 @@ describe('code-modernization.js processCodeModernization', () => {
     const harden = fs.readFileSync(path.join(skillDir, 'references', 'commands', 'modernize-harden.md'), 'utf8');
     assert.match(harden, /never edits? `legacy\/\$system`/i);
     assert.match(harden, /security_remediation\.patch/);
+  });
+
+  it('preserves executable code semantics and only rewrites command text', () => {
+    const script = (name) => fs.readFileSync(path.join(skillDir, 'scripts', name), 'utf8');
+
+    // The generic cleaner would turn `!` into inline-command syntax and
+    // `@scope/pkg.md` into a "(see ...)" reference. Executable sources are untouched.
+    const mergeRules = script('merge_rules.py');
+    assert.ok(mergeRules.includes('`!`'), 'backtick bang docstring must survive');
+    assert.ok(mergeRules.includes('@scope/pkg.md'), '@file path must survive');
+    assert.ok(mergeRules.includes('return s.lower()'), 'logic must survive');
+
+    const report = script('build_report.py');
+    assert.ok(report.includes('"command": "%s %s" % (command, system)'), 'report drops the uninstalled prefix');
+    assert.ok(!report.includes('/code-modernization:'), 'report must not emit a slash command');
+    assert.ok(report.includes('# `!!` stays shell'), 'unrelated shell text must survive');
+
+    const proof = script('proof_pack.py');
+    assert.ok(!proof.includes('/code-modernization:'));
+    assert.match(proof, /run the modernize-extract-rules command %s/);
+
+    // Workflow code keeps its template literals and exports intact.
+    const workflow = fs.readFileSync(path.join(skillDir, 'workflows', 'extract-rules.js'), 'utf8');
+    assert.ok(workflow.includes('const note = `stopped at ${args.maxAgents} — run modernize-map first`;'));
+    assert.ok(workflow.includes('export async function run(args)'));
+    assert.ok(!workflow.includes('/code-modernization:'));
+  });
+
+  it('adapts each executable file only by its own targeted rule', () => {
+    // A same-named string in a different file must not be rewritten.
+    const harden = fs.readFileSync(path.join(skillDir, 'scripts', 'compare.py'), 'utf8');
+    assert.ok(harden.includes('# compare.py'));
+    const only = fs.readFileSync(path.join(skillDir, 'scripts', 'trace_rules.py'), 'utf8');
+    assert.ok(!only.includes('modernize-extract-rules command'));
+  });
+
+  it('runs the installed report helper against a minimal workspace', () => {
+    const workspace = path.join(tmpDir, 'ws');
+    write(path.join(workspace, 'analysis', 'demo', 'PREFLIGHT.md'), '# Preflight\n\n## Answers\nscope: whole\n');
+    const reportScript = path.join(skillDir, 'scripts', 'build_report.py');
+    if (!fs.existsSync(reportScript) || !hasPython()) return;
+
+    const run = spawnSync('python3', [reportScript, 'demo', '--workspace', workspace], { encoding: 'utf8' });
+    assert.strictEqual(run.status, 0, run.stderr);
+    const html = fs.readFileSync(path.join(workspace, 'analysis', 'demo', 'REPORT.html'), 'utf8');
+    assert.ok(html.includes('modernize-assess demo'), 'report should name the next step without the prefix');
+    assert.ok(!html.includes('/code-modernization:'), 'report must not advertise an uninstalled command');
+  });
+
+  it('lists dynamically discovered commands and personas after the preferred order', () => {
+    const extraRoot = path.join(tmpDir, 'extra');
+    buildFixture(extraRoot);
+    const plugin = path.join(extraRoot, 'plugins', 'code-modernization');
+    write(path.join(plugin, 'commands', 'modernize-sample.md'), commandDoc('modernize-sample'));
+    write(
+      path.join(plugin, 'agents', 'sample-reviewer.md'),
+      '---\nname: sample-reviewer\ndescription: A later persona\n---\n\nYou review samples.\n'
+    );
+    const dest = path.join(tmpDir, 'extra-skills');
+    fs.mkdirSync(dest, { recursive: true });
+    processCodeModernization(extraRoot, dest);
+    const extraSkillDir = path.join(dest, 'code-modernization');
+    const md = fs.readFileSync(path.join(extraSkillDir, 'SKILL.md'), 'utf8');
+
+    assert.ok(fs.existsSync(path.join(extraSkillDir, 'references', 'commands', 'modernize-sample.md')));
+    assert.ok(fs.existsSync(path.join(extraSkillDir, 'references', 'agents', 'sample-reviewer.md')));
+    assert.ok(md.includes('`modernize-sample`'));
+    assert.ok(md.includes('`sample-reviewer`'));
+
+    // Preferred order holds; the discovered additions follow, sorted.
+    const verifyIndex = md.indexOf('`modernize-verify`');
+    const sampleIndex = md.indexOf('`modernize-sample`');
+    assert.ok(verifyIndex > 0 && sampleIndex > verifyIndex, 'extras go after the known command order');
+    const lastAgent = md.lastIndexOf('`sample-reviewer`');
+    const scaffolder = md.indexOf('`scaffolder`');
+    assert.ok(lastAgent > scaffolder, 'extras go after the known agent order');
+    assert.deepStrictEqual(validateSkill('code-modernization', md).errors, []);
   });
 
   it('skips a missing plugin without throwing and writes nothing', () => {

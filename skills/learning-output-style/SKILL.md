@@ -1,6 +1,6 @@
 ---
 name: learning-output-style
-description: Prompts users for lightweight contributions to encourage learning
+description: "Prompts users for lightweight contributions to encourage learning"
 ---
 
 # Learning Output Style

@@ -2,7 +2,7 @@
 
 ## Project
 
-A collection of portable agent skills extracted from Anthropic's Claude plugin ecosystem, packaged as standard `SKILL.md` files. Distributable via `npx skills add`. Zero npm dependencies — pure Node.js (CommonJS), vanilla JS, Markdown.
+Community-maintained skills adapting Anthropic plugin capabilities that are not already installable as upstream skills. Native plugin hooks, agents, and integrations are not registered by installing a skill.
 
 ## Commands
 
@@ -27,49 +27,20 @@ Env vars: `SKILLS_DIR` (override skills path, default `./skills`), `SKILL_VERSIO
 ## Invariants
 
 - **Never edit files under `skills/` directly.** All skill content is produced by `scripts/extract.js`. Manual edits will be overwritten on next extraction and caught by `npm run check-lock`.
+- Install directly available source skills from `anthropics/claude-plugins-official`; do not republish them here.
 - **skills-lock.json** tracks SHA-256 hashes of all tracked files per skill. Run `npm run check-lock` to verify the skills tree matches the lockfile. This is part of the default CI workflow.
 - **skills.json** provenance (sourceCommit, sourceRepository) is read from `skills-lock.json`, which is written by `extract.js`. Do not edit `skills.json` provenance manually.
 - Extract.js accepts `--commit auto` to auto-detect the source commit SHA from the upstream git repository.
 - **Two upstream sources.** Plugin content (commands, agents, skills, hooks) comes from `anthropics/claude-plugins-official`. `anthropics/claude-code` no longer contains plugins; the CI workflow stages its `scripts/` directory only for the `github-management` skill. `provenance.sourceCommit` always means the plugin source; `provenance.scriptsCommit` is the scripts source SHA, and the sync workflow's freshness check compares both.
 
-## End-to-end update workflow
+## Updating from upstream
 
-```bash
-# 1. Clone the two upstreams (see sync-plugins.json for the pinned URLs)
-git clone --depth 1 https://github.com/anthropics/claude-plugins-official.git /tmp/upstream-plugins
-git clone --depth 1 https://github.com/anthropics/claude-code.git /tmp/upstream-scripts
+For the staging layout and extraction flags, follow `.github/workflows/sync-upstream.yml` (the staging, extraction, and validation steps):
 
-# 2. Stage only allowlisted plugins into the extraction layout (<source>/plugins)
-mkdir -p /tmp/stage/plugins
-for p in $(jq -r '.plugins[]' sync-plugins.json); do
-  cp -r "/tmp/upstream-plugins/plugins/$p" /tmp/stage/plugins/
-done
-mv /tmp/stage/plugins/ralph-loop /tmp/stage/plugins/ralph-wiggum   # skill name in merge-commands.js
-cp -r /tmp/upstream-scripts/scripts /tmp/stage/scripts
-
-# 3. Re-extract into a clean output directory and review the resulting changes
-OUT=$(mktemp -d)
-node scripts/extract.js --source /tmp/stage --target "$OUT" \
-  --commit "$(git -C /tmp/upstream-plugins rev-parse HEAD)" \
-  --repository https://github.com/anthropics/claude-plugins-official.git \
-  --scripts-commit "$(git -C /tmp/upstream-scripts rev-parse HEAD)"
-diff -ru skills/ "$OUT/skills/" || true
-# After reviewing the deletions, replace the generated tree and lockfile.
-rsync -a --delete "$OUT/skills/" skills/
-cp "$OUT/skills-lock.json" skills-lock.json
-
-# 4. Regenerate manifest (reads provenance from skills-lock.json)
-node scripts/generate-manifest.js
-
-# 5. Validate everything
-npm test
-node scripts/validate.js
-node scripts/check-lock-staleness.js
-
-# 6. Commit with upstream SHA in message
-git add .
-git commit -m "sync: update from upstream (SHA)"
-```
+1. Clone the plugin and scripts repositories named in `sync-plugins.json`. Stage the allowlisted plugins and the scripts source; map `ralph-loop` to `ralph-wiggum`.
+2. Extract to an empty temporary output directory with both source commit SHAs. Review removed skills before replacing `skills/` and `skills-lock.json`.
+3. Run `node scripts/generate-manifest.js`, then `npm test`, `npm run test:all`, `npm run validate`, and `npm run check-lock`.
+4. For generated skill changes, also run `npx skills add <repo>` in an empty temporary workspace. The local validator does not fully parse YAML.
 
 ## Skill format
 
@@ -83,13 +54,13 @@ platformExempt: true     # optional; exempts skill from model-tier neutrality ch
 ---
 ```
 
-Optional subdirectories: `scripts/`, `references/`, `examples/`. Version and source provenance live in `skills.json`, not frontmatter.
+Optional subdirectories: `scripts/`, `references/`, `examples/`, `assets/`, `workflows/`. Version and source provenance live in `skills.json`, not frontmatter.
 
 ## Content rules
 
-- **Platform-neutral skill instructions**: no "Claude Code", `hooks.json`, `${CLAUDE_PLUGIN_ROOT}`, `.claude/` paths, or `/command` syntax in `SKILL.md` — enforced by `scripts/lib/platform.js`. The GitHub management utility retains its original executable scripts and repository-specific text so their behavior is not silently changed.
-- **Model-tier neutral**: no provider-specific model tier names (haiku, sonnet, opus) except in exempt skills — enforced by `scripts/lib/platform.js`
-- Skills are ported source artifacts, not agent instructions for this repo
+- **Platform-neutral skill instructions**: `scripts/lib/platform.js` enforces host-neutral wording in `SKILL.md`. Preserve executable helper behavior; disclose host-specific requirements instead of inventing portable commands.
+- **Model-tier neutral**: no provider-specific model tier names except in exempt skills; validation uses `scripts/lib/platform.js`.
+- Skills are ported source artifacts, not agent instructions for this repo.
 
 ## Platform exemptions
 
@@ -116,4 +87,4 @@ Proposals and specs live under `openspec/`:
 - `openspec/changes/<name>/tasks.md` — implementation tasks
 - `openspec/specs/` — finalized specs
 
-Prime directive: do not alter behavior of extracted source plugins. Only platform-neutrality transformations are permitted.
+Preserve source-plugin intent and executable behavior; document native features that a skill install cannot provide.

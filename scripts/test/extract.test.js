@@ -199,6 +199,28 @@ describe('lockfile.js generateLockFile + verifyLockStaleness', () => {
     assert.ok(skill.fileHashes['references/notes.md']);
   });
 
+  it('detects changes to bundled assets, workflows, and licenses', () => {
+    mkSkill('packaged-runtime', {
+      'SKILL.md': '# Packaged runtime',
+      'assets/image.bin': Buffer.from([0xff]),
+      'workflows/run.js': 'run()',
+      'LICENSE': 'License text',
+    });
+    const lock = generateLockFile(lockSkillsDir, {});
+    for (const [file, changed] of [
+      ['assets/image.bin', Buffer.from([0xfe])],
+      ['workflows/run.js', 'stop()'],
+      ['LICENSE', 'Changed license'],
+    ]) {
+      const target = path.join(lockSkillsDir, 'packaged-runtime', file);
+      const original = fs.readFileSync(target);
+      fs.writeFileSync(target, changed);
+      const result = verifyLockStaleness(lockSkillsDir, lock);
+      assert.ok(result.mismatches.some(m => m.skill === 'packaged-runtime' && m.file === file), file);
+      fs.writeFileSync(target, original);
+    }
+  });
+
   it('validate returns no staleness for matching lock', () => {
     const lock = generateLockFile(lockSkillsDir, { stalenessThresholdDays: 30 });
     const result = verifyLockStaleness(lockSkillsDir, lock);

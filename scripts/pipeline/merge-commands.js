@@ -23,6 +23,7 @@ const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.web
  *
  * @param {string} markdown    README content
  * @param {string} pluginName  Plugin name in the local (mapped) source tree
+ * @param {string} localPluginDir  Local plugin directory, used to tell files from directories
  */
 function absolutizeReadmeReferences(markdown, pluginName, localPluginDir) {
   const sourceRepoPath = `plugins/${UPSTREAM_SOURCE_DIRS[pluginName] || pluginName}`;
@@ -94,14 +95,15 @@ function mergeCommandsAndAgents(sourcePath, skillsDestDir) {
     const notices = [];
     if (hasHooks) {
       notices.push(`Installing this skill does not register the upstream plugin's hooks. Automatic tool or session actions described below require a compatible host and separate hook setup; do not assume they run when the skill is installed. The upstream plugin overview is reference material, not a guarantee of host behavior.`);
+      if (config.plugin === 'hookify' || config.plugin === 'ralph-wiggum') {
+        notices.push('The bundled hook configuration uses `$PLUGIN_ROOT` for this skill directory. Set it to the absolute skill directory and adapt and register the configuration with a compatible host; copying the file alone does not activate it.');
+      }
     }
     if (hasAgents) {
       notices.push(`> **Installing this skill does not register the upstream plugin's subagents.** It also does not enforce the tool restrictions those agent definitions declare. The personas below are reference instructions: apply them yourself in the current session or add them to your host's own agent configuration. Plugin-specific agent names and launch instructions mentioned in the material below may require host-specific setup before they exist.`);
     }
-    notices.push(`Installing this skill does not register upstream plugin slash commands. Descriptions of commands and any plugin-specific invocation syntax below are reference material, not a promise that those commands exist here.`);
-    if (notices.length) {
-      body += `## Using this skill\n\n${notices.join('\n\n')}\n\n`;
-    }
+    notices.push(`Installing this skill does not register upstream plugin slash commands. Any command descriptions or plugin-specific invocation syntax below is reference material, not a promise that those commands exist here.`);
+    body += `## Using this skill\n\n${notices.join('\n\n')}\n\n`;
 
     const upstreamSkillsDir = path.join(pluginPath, 'skills');
     if (fs.existsSync(upstreamSkillsDir)) {

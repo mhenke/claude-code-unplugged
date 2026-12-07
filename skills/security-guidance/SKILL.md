@@ -1,6 +1,6 @@
 ---
 name: security-guidance
-description: On-demand security review checklist and pattern scanner for edited code
+description: "On-demand security review checklist and pattern scanner for edited code"
 ---
 
 # Security Guidance

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { mergeCommandsAndAgents } = require('../../pipeline/merge-commands');
 
 function makePlugin(source, name) {
@@ -271,6 +272,34 @@ it('rewrites relative README links and images and leaves absolute links alone', 
     assert.match(skill, /\[absolute\]\(https:\/\/example\.com\/docs\)/);
     assert.match(skill, /\[anchors\]\(#install\)/);
     assert.match(skill, /\[fence\]\(not-rewritten\.md\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps bundled hook commands executable with the configured skill root', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-commands-test-'));
+  try {
+    const source = path.join(root, 'source');
+    const target = path.join(root, 'skills');
+    const plugin = makePlugin(source, 'ralph-wiggum');
+    fs.mkdirSync(path.join(plugin, 'hooks'), { recursive: true });
+    fs.writeFileSync(path.join(plugin, 'hooks', 'hooks.json'), JSON.stringify({
+      hooks: { Stop: [{ hooks: [{ command: 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/stop-hook.sh"' }] }] },
+    }));
+    fs.writeFileSync(path.join(plugin, 'hooks', 'stop-hook.sh'), 'printf "hook ran"\n');
+
+    mergeCommandsAndAgents(source, target);
+
+    const skillDir = path.join(target, 'ralph-wiggum');
+    const config = JSON.parse(fs.readFileSync(path.join(skillDir, 'scripts', 'hook-config.json'), 'utf8'));
+    const command = config.hooks.Stop[0].hooks[0].command;
+    const output = execFileSync('sh', ['-c', command], {
+      env: { ...process.env, PLUGIN_ROOT: skillDir },
+      encoding: 'utf8',
+    });
+    assert.strictEqual(output, 'hook ran');
+    assert.match(readSkill(target, 'ralph-wiggum'), /Set it to the absolute skill directory/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

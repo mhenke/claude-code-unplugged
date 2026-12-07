@@ -7,21 +7,49 @@
       "description": "Help developers build Agent SDK applications",
       "path": "skills/agent-sdk-dev",
       "version": "0.1.0",
-      "bodyLength": 24946
+      "bodyLength": 25614
+    },
+    {
+      "name": "champion-kit",
+      "description": "Champion workflows for hackathons, office hours, adoption steps, and maturity reports",
+      "path": "skills/champion-kit",
+      "version": "0.1.0",
+      "bodyLength": 10933
+    },
+    {
+      "name": "claude-md-management",
+      "description": "Maintain and improve CLAUDE.md files with session learnings",
+      "path": "skills/claude-md-management",
+      "version": "0.1.0",
+      "bodyLength": 3355
+    },
+    {
+      "name": "code-modernization",
+      "description": "Guided modernization of a legacy codebase: assess, map, mine business rules, plan, then uplift, transform or reimagine with independent proof and a security hardening pass",
+      "path": "skills/code-modernization",
+      "version": "0.1.0",
+      "bodyLength": 11474
     },
     {
       "name": "code-review",
       "description": "Automated PR and code reviewer guidelines",
       "path": "skills/code-review",
       "version": "0.1.0",
-      "bodyLength": 15462
+      "bodyLength": 15693
+    },
+    {
+      "name": "code-simplifier",
+      "description": "Code simplification persona focused on clarity, consistency, and maintainability",
+      "path": "skills/code-simplifier",
+      "version": "0.1.0",
+      "bodyLength": 3928
     },
     {
       "name": "commit-commands",
       "description": "Git commit and repository workflows",
       "path": "skills/commit-commands",
       "version": "0.1.0",
-      "bodyLength": 9948
+      "bodyLength": 10179
     },
     {
       "name": "explanatory-output-style",
@@ -35,21 +63,21 @@
       "description": "Guided feature development workflow",
       "path": "skills/feature-dev",
       "version": "0.1.0",
-      "bodyLength": 24236
+      "bodyLength": 24904
     },
     {
       "name": "github-management",
       "description": "Issue and pull request lifecycle automation scripts",
       "path": "skills/github-management",
       "version": "0.1.0",
-      "bodyLength": 912
+      "bodyLength": 1282
     },
     {
       "name": "hookify",
       "description": "Extensible user-configured prompt hooks",
       "path": "skills/hookify",
       "version": "0.1.0",
-      "bodyLength": 31446
+      "bodyLength": 32450
     },
     {
       "name": "learning-output-style",
@@ -59,25 +87,39 @@
       "bodyLength": 3059
     },
     {
+      "name": "math-proof",
+      "description": "Structured multi-agent workflow for hard mathematics problems",
+      "path": "skills/math-proof",
+      "version": "0.1.0",
+      "bodyLength": 11586
+    },
+    {
+      "name": "mcp-tunnels",
+      "description": "Connect Claude to a private MCP server through an Anthropic MCP tunnel",
+      "path": "skills/mcp-tunnels",
+      "version": "0.1.0",
+      "bodyLength": 21331
+    },
+    {
       "name": "plugin-dev",
       "description": "Development assistance for creating CLI plugins",
       "path": "skills/plugin-dev",
       "version": "0.1.0",
-      "bodyLength": 46792
+      "bodyLength": 48412
     },
     {
       "name": "pr-review-toolkit",
       "description": "Comprehensive code review toolkit",
       "path": "skills/pr-review-toolkit",
       "version": "0.1.0",
-      "bodyLength": 41312
+      "bodyLength": 41980
     },
     {
       "name": "ralph-wiggum",
       "description": "Iterative feedback loop commands",
       "path": "skills/ralph-wiggum",
       "version": "0.1.0",
-      "bodyLength": 11890
+      "bodyLength": 12329
     },
     {
       "name": "security-guidance",

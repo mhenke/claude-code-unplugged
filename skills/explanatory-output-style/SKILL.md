@@ -1,6 +1,6 @@
 ---
 name: explanatory-output-style
-description: Provides educational insights and explanations during code execution
+description: "Provides educational insights and explanations during code execution"
 ---
 
 # Explanatory Output Style

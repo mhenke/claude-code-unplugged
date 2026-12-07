@@ -1,9 +1,13 @@
 ---
 name: commit-commands
-description: Git commit and repository workflows
+description: "Git commit and repository workflows"
 ---
 
 # Commit Workflows
+
+## Using this skill
+
+Installing this skill does not register upstream plugin slash commands. Any command descriptions or plugin-specific invocation syntax below is reference material, not a promise that those commands exist here.
 
 ## Overview
 
