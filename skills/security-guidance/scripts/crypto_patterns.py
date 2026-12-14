@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Checks for common cryptography mistakes in Go, JavaScript/TypeScript, Python and Rust.
+Checks for common cryptography mistakes and weak choices in Go, JavaScript/TypeScript, Python and Rust.
 
 Most of these are only a mistake when one value reaches one call: a buffer of
 zeros is fine until it is a nonce. A value is followed through at most one
@@ -64,6 +64,10 @@ def _prepared(check):
             text = _without_rust_tests(text)
         return check(_short_lines(re.sub(r"\n[ \t]{1,80}(?=\.\w)", "", text)))
     return run
+
+
+def _without_comment_lines(text):
+    return re.sub(r"(?m)^[ \t]*(?:#(?![\[\w!])|//)[^\n]*", "", text)
 
 
 def _indent(line):
@@ -441,8 +445,30 @@ def hash_as_mac(text):
 # A JWT that is not signed, or that chooses how it is checked
 # ---------------------------------------------------------------------------
 
+# Calls of the jsonwebtoken crate, the first by its names in older versions too.
+_RUST_UNCHECKED_READ = (
+    r"(?<!fn )\b(?:dangerous_(?:insecure|unsafe)_decode(?:_with_validation)?|insecure_decode(?:_claims)?)(?:::<[^\n()]{1,80}>)?\(")
+_RUST_CHECK_OFF = r"\.insecure_disable_signature_validation\(\)"
+# A token, a key and what to check.
+_RUST_READ = r"(?<!fn )(?<![\w.:])(?:jsonwebtoken::|jwt::)?decode(?:::<[^\n()]{1,80}>)?\((?=[^;,]{1,200},[^;,]{1,200},)"
+
+
+def _rust_jwt_not_verified(text):
+    if "insecure_" not in text and "unsafe_decode" not in text or not re.search(r"(?i)jwt|jsonwebtoken|claims", text):
+        return False
+    text = _without_comment_lines(text)
+    off = len(re.findall(_RUST_CHECK_OFF, text))
+    if not off and not re.search(_RUST_UNCHECKED_READ, text):
+        return False
+    # Reading the token before a second call checks it is fine, and so is reading only when it ends.
+    used = set(re.findall(r"\bclaims\.(\w+)", text))
+    return len(re.findall(_RUST_READ, text)) <= off and not (used and used <= {"exp", "iat"})
+
+
 @_prepared
 def jwt_not_verified(text):
+    if _rust_jwt_not_verified(text):
+        return True
     if re.search(
             r"\bjwt\.(?:verify|decode)\([^;]{0,200}\balgorithms\s*[:=]\s*\[[^\]]{0,100}[\x22\x27]none[\x22\x27]"
             r"|\bUnsecuredJWT\.decode\(|\bInsecureSkipSignatureCheck:\s*true|\breturn jwt\.UnsafeAllowNoneSignatureType\b"
@@ -509,8 +535,108 @@ def fallback_key(text):
 # A server whose identity is not checked, in forms tls_verification_disabled does not know
 # ---------------------------------------------------------------------------
 
+# The start of a function that may check an SSH host key, and how it accepts one.
+_JS_ARGS = r"\((?:[^(){}]|\([^(){}]{0,80}\)){0,200}\)"
+_HOST_KEY_FUNCTIONS = (
+    (r"\bhostVerifier(?:\s{0,9}(?::\s{0,9}\w+)?[:=]\s{0,9}(?:function\b\s{0,9}\w*)?)?\s{0,9}"
+     rf"(?:{_JS_ARGS}|(?<=[:=\s])\w+(?=\s{{0,9}}=>))(?:\s{{0,9}}:\s{{0,9}}[\w<>]+)?(?:\s{{0,9}}=>)?\s{{0,9}}\{{",
+     r"\breturn true\b|\b(?:return )?(?:cb|callback|done|next|verify|accept)\(true\)"),
+    (r"\bHostKeyCallback(?:\s{0,9}(?::?=|:|\{\s{0,99}return\b))?\s{0,9}(?:ssh\.HostKeyCallback)?\(?\s{0,9}func\([^{}]{0,200}\{", r"\breturn nil\b"),
+    (r"\bfn check_server_key\b[^{};]{0,400}\{", r"\b(?:return )?Ok\(\(?(?:self, )?true\)|\bfinished_bool\(true\)"),
+)
+# Any of these may be the check, or keep the key for one.
+_MAY_CHECK = re.compile(
+    r"\b(?:if|match|switch|case|false|Err|throw|panic|known_hosts|else|err)\b|[!=]=|&&|\|\||\?|(?i:equal|compare|verif|trust|check_|learn_)"
+    r"|=(?!>)|\breturn\s+[^\s;}]|<-|\b(?:send|lock|set|emit|resolve|insert|push|has|get|includes|add|append|write\w*)\(")
+_SSH_OPTION = re.compile(
+    r"(?i)(?:(?<![a-z])|(?<=-o)|(?<=\\[nrt]))StrictHostKeyChecking(?:\\?[\x22\x27]?\s*[=:,]\s*\\?[\x22\x27]?|\s+)(?:no|off|false)(?![\w-])")
+# Looking for the option in a command, or saying not to use it.
+_LOOKS_FOR = re.compile(
+    r"(?i)(?:(?:contains|includes|index_?of|match\w*|test|search|find\w*|count|prefix|suffix|starts_?with|ends_?with|replace\w*|remove|discard|compile)\([^)\n]{0,60}|[!=]==?\s*|\bcase\s+)"
+    r"[rb]?[\x22\x27`][^\x22\x27`\n]{0,40}$"
+    r"|\b(?:blocked|blocklist|denied|deny|forbid\w*|disallow\w*|banned|rejected|never|avoid|do not|don't|raise|throw|panic)(?![a-z(])"
+    r"|(?:^|\s)(?:#|//)\s[^\x22\x27`]*$|^\s*/?\*\s")
+
+
+def _inside(text, start, pair="{}", comment="//"):
+    """The text from `start`, just after an opening bracket, up to its closing one, without comments and texts."""
+    body = re.sub(r"\x22(?:[^\x22\\\n]|\\.)*\x22|\x27(?:[^\x27\\\n]|\\.){2,}\x27|`[^`]*`|" + comment + r"[^\n]*", "0", text[start:start + 3000])
+    depth = 1
+    for m in re.finditer("[" + re.escape(pair) + "]", body):
+        depth += 1 if m.group() == pair[0] else -1
+        if not depth:
+            return body[:m.start()]
+    return ""
+
+
+def _accepts_any_key(text):
+    """A paramiko policy that does nothing but log the key."""
+    for m in re.finditer(r"\bdef missing_host_key\([^)]{0,200}\)[^:\n]{0,40}:", text):
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        depth = _indent(text[line_start:m.start()] + "x")
+        rest = text[m.end():m.end() + 2000]
+        # Brackets and texts that go over more than one line are not statements.
+        rest = re.sub(r"\x22{3}[^\x22]*\x22{3}|\x22[^\x22\n]*\x22|\x27[^\x27\n]*\x27|#[^\n]*", "0", rest)
+        for _ in range(3):
+            rest = re.sub(r"\([^()]*\)", "@", rest)
+        body, ends = [], False
+        for number, line in enumerate(rest.split("\n")):
+            if line.strip() and number and _indent(line) <= depth:
+                ends = True
+                break
+            body.append(line.strip())
+        body = list(filter(None, body))
+        # An edit can stop before the rest of the method.
+        ends = ends or body and re.match(r"pass|return|\.\.\.", body[-1])
+        if body and ends and all(re.fullmatch(
+                r"0|pass|return(?: None| True)?|\.\.\.|print@|(?:\w+\.)*(?:_?log|warn|warning|info|debug|error)@"
+                r"|client\.(?:_host_keys|get_host_keys@)\.add@", line) for line in body):
+            return True
+    return False
+
+
+def _ssh_host_key_not_checked(text):
+    lower = text.lower()
+    if not any(word in lower for word in ("hostkey", "host_key", "known_hosts", "knownhosts", "server_key", "hostverifier", "nocheck")):
+        return False
+    text = _without_comment_lines(text)
+    if re.search(
+            # In JavaScript, a promise counts as a yes whatever it resolves to.
+            rf"\bhostVerifier\s*(?::\s*\w+\s*)?[:=]\s*(?:async\b|(?:\w+|{_JS_ARGS})\s*(?::\s*\w+\s*)?=>\s*(?:true\b(?!\s*[&|?=])|\w+\(true\)))"
+            r"|\basync\s+hostVerifier\s*\("
+            r"|\bKnownHosts::Accept\b|\bServerCheckMethod::NoCheck\b|\bcnopts\.hostkeys\s*=\s*None\b"
+            r"|\bset_missing_host_key_policy\(\s*(?:\w+\.)*MissingHostKeyPolicy\b", text):
+        return True
+    none = r"\bknown_hosts\s*=\s*None\b(?!\s+if\b)"
+    if "asyncssh" in text and (
+            re.search(r"[\x22\x27]known_hosts[\x22\x27]\]?\s*[:=]\s*None\b(?!\s+if\b)", text)
+            or re.search(none, text) and any(
+                count < _MAX_NAMES and re.search(none, _inside(text, m.end(), "()", "#"))
+                for count, m in enumerate(re.finditer(r"\basyncssh\.\w+\(", text)))):
+        return True
+    for count, m in enumerate(_SSH_OPTION.finditer(text)):
+        if count == _MAX_NAMES:
+            break
+        before = text[text.rfind("\n", 0, m.start()) + 1:m.start()]
+        # Then "in", as in `"..." in command`, or a regular expression's test.
+        if not _LOOKS_FOR.search(before) and not re.match(
+                r"[^\x22\x27\n]{0,40}(?:[\x22\x27]\s+(?:not\s+)?in\b|/\w*\.test\()", text[m.end():m.end() + 80]):
+            return True
+    for function, accepts in _HOST_KEY_FUNCTIONS:
+        for count, m in enumerate(re.finditer(function, text)):
+            if count == _MAX_NAMES:
+                break
+            body = _inside(text, m.end())
+            other = re.sub(accepts, " ", body)
+            if other != body and not _MAY_CHECK.search(other):
+                return True
+    return _accepts_any_key(text)
+
+
 @_prepared
-def tls_not_checked(text):
+def server_not_checked(text):
+    if _ssh_host_key_not_checked(text):
+        return True
     if re.search(
             r"\brejectUnauthorized\s*=\s*false|\.InsecureSkipVerify\s*=\s*true|\.InsecureIgnoreHostKey\(\)|\bset_missing_host_key_policy\([^\n]{0,40}(?:AutoAdd|Warning)Policy\b"
             r"|NODE_TLS_REJECT_UNAUTHORIZED(?:[\x22\x27]\]\s*=|[\x22\x27]?\s*:)\s*[\x22\x27]0"
@@ -593,16 +719,121 @@ def key_in_code(text):
     return False
 
 
+# ---------------------------------------------------------------------------
+# A signature or a password hash on a hash under 384 bits
+# ---------------------------------------------------------------------------
+
+_SHORT = r"(?i:md5|sha-?(?:1|224|256))"
+# The rest of a call's arguments, with the calls among them.
+_ARGS = r"(?:[^;()]|\((?:[^;()]|\([^;()]{0,100}\)){0,200}\))"
+_JOSE = r"[\x22\x27](?:RS|ES|PS)256[\x22\x27]"
+_SIGNED_SHORT = "|".join((
+    # Only where a token is made: a check has to accept what the issuer uses.
+    rf"\bjwt\.(?:sign|encode)\({_ARGS}{{0,200}}?{_JOSE}", rf"\bsetProtectedHeader\([^;)]{{0,100}}?{_JOSE}",
+    r"\bNewWithClaims\(\s*(?:\w+\.)?SigningMethod(?:RS|ES|PS)256\b", r"\bHeader::new\(\s*Algorithm::(?:RS|ES|PS)256\b",
+    rf"\bcreateSign\(\s*[\x22\x27](?i:rsa-)?{_SHORT}[\x22\x27]", rf"\bcrypto\.sign\(\s*[\x22\x27](?i:rsa-)?{_SHORT}[\x22\x27]",
+    rf"\.sign\(\s*\{{(?![^}}]{{0,120}}\bHMAC\b)[^}}]{{0,80}}?\bhash:\s*(?:\{{\s*name:\s*)?[\x22\x27]{_SHORT}[\x22\x27]",
+    r"\.sign\((?:(?!\.verify\(|\bhashes\.Hash\(|\n\s*\w+ = )[^;]){0,200}?\bhashes\.SHA(?:1|224|256)\(", rf"\brsa\.Sign(?:PKCS1v15|PSS)\({_ARGS}{{0,120}}?\bcrypto\.SHA(?:1|224|256)\b",
+))
+_PBKDF2_SHORT = "|".join((
+    rf"\bPBKDF2HMAC\({_ARGS}{{0,80}}?\bhashes\.SHA(?:1|224|256)\(", rf"\bpbkdf2_hmac\(\s*(?:hash_name=)?[\x22\x27]{_SHORT}[\x22\x27]",
+    rf"\bpbkdf2(?:Sync)?\([^;{{}}]{{1,200}}?[\x22\x27]{_SHORT}[\x22\x27]", rf"\bname:\s*[\x22\x27]PBKDF2[\x22\x27][^}}]{{0,200}}?\bhash:\s*[\x22\x27]{_SHORT}[\x22\x27]",
+    rf"\bpbkdf2\.Key\({_ARGS}{{0,200}}?\bsha(?:1|256)\.New\b", r"\bpbkdf2_hmac(?:_array)?::<(?:\w+::)*Sha(?:1|224|256)\b",
+))
+
+
+@_prepared
+def short_signing_hash(text):
+    # weak_password_hash already speaks of a password hash that is also too fast.
+    return bool(re.search(_SIGNED_SHORT, text)) or any(
+        not re.match(_FAST_KDF, text[m.start():]) for m in re.finditer(_PBKDF2_SHORT, text))
+
+
+# ---------------------------------------------------------------------------
+# AES with a key under 256 bits
+# ---------------------------------------------------------------------------
+
+_SHORT_AES = "|".join((
+    r"\bcreateCipheriv\(\s*[\x22\x27](?i:aes-?(?:128|192))", r"\bgenerateKey(?:Sync)?\(\s*[\x22\x27]aes[\x22\x27],\s*\{\s*length:\s*(?:128|192)\b",
+    # The length given with AES-CTR may be that of its counter.
+    r"\bname:\s*[\x22\x27]AES-(?!CTR)\w+[\x22\x27],\s*length:\s*(?:128|192)\b", r"\blength:\s*(?:128|192),\s*name:\s*[\x22\x27]AES-(?!CTR)\w+[\x22\x27]",
+    r"\bAES(?:GCM|CCM)\.generate_key\((?:bit_length=)?(?:128|192)\b", r"\bFernet\(",
+    r"\bAes(?:128|192)\w*(?:::<[^>\n]{1,40}>)?::new", r"[\x22\x27]A(?:128|192)(?:GCM|KW|GCMKW|CBC-HS\d{3})[\x22\x27]",
+))
+
+
+@_prepared
+def short_cipher_key(text):
+    # Code that only reads what is stored has to use what it was stored with.
+    if re.search(r"(?i)decrypt|decipher", text) and not re.search(
+            r"(?i)encrypt(?!ed|ion)|seal(?!ed)|createcipher|generate_?key", text):
+        return False
+    if re.search(_SHORT_AES, text):
+        return True
+    return any(re.search(rf"\bcreateCipheriv\(\s*{_name(name)}", scope)
+               for name, scope in _assigned(text, r"[\x22\x27](?i:aes-?(?:128|192))[\w-]*[\x22\x27]"))
+
+
+# ---------------------------------------------------------------------------
+# A kind of key that the announcement in _ANNOUNCED does not list
+# ---------------------------------------------------------------------------
+
+_CURVE = r"[\x22\x27](?:P-(?:192|224|256)|p256|prime192v1|secp224r1|prime256v1|secp256[kr]1|K-256|[Xx]25519|[Ee]d25519|[Xx]448|[Ee]d448|Curve25519)[\x22\x27]"
+_QUANTUM_WEAK = "|".join((
+    rf"\bgenerateKey(?:Pair)?(?:Sync)?\(\s*(?:\{{\s*name:\s*)?{_CURVE}", rf"\bgenerateKey(?:Pair)?(?:Sync)?\({_ARGS}{{0,80}}?\bnamedCurve:\s*{_CURVE}",
+    rf"\bcreateECDH\(\s*{_CURVE}", r"\bnacl\.(?:sign|box)\.keyPair\(",
+    r"\b(?:X25519|Ed25519|X448|Ed448)PrivateKey\.generate\(", r"\bec\.generate_private_key\(\s*(?:curve=)?ec\.SECP(?:192|224|256)\w1\(",
+    r"\bSigningKey\.generate\(\s*(?:\)|curve=(?:\w+\.)?(?:NIST(?:192|224|256)p|SECP256k1|Ed25519)\b)", rf"\bECC\.generate\(\s*curve={_CURVE}",
+    r"\bed25519\.GenerateKey\(", r"\becdh\.(?:X25519|P256)\(\)\.GenerateKey\(", r"\becdsa\.GenerateKey\(\s*elliptic\.P(?:224|256)\(",
+))
+_RUST_CURVES = r"\b(?:x25519_dalek|ed25519_dalek|p256|k256)::"
+_RUST_KEY = r"\b(?:SigningKey|SecretKey|EphemeralSecret|ReusableSecret|StaticSecret)::(?:generate|random|try_from_rng)\w*\("
+
+
+@_prepared
+def quantum_weak_key(text):
+    code = re.sub(r"(?://|#).*", "", text)
+    made = [m.group() for m in re.finditer(_QUANTUM_WEAK, code)]
+    if re.search(_RUST_CURVES, code):
+        made += re.findall(_RUST_KEY, code)
+    if re.search(r"(?i)ml_?-?kem", code):
+        # A key exchange beside ML-KEM is half of a hybrid, which is there on purpose.
+        made = [m for m in made if not re.search(r"(?i)x25519|curve25519|x448|ecdh|ephemeral|static|reusable|box", m)]
+    return bool(made)
+
+
+_ANNOUNCED = "The U.S. government's public announcement of December 2, 2026 (https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) lists ML-KEM-1024 for key exchange and ML-DSA-87 for signatures"
+_NOT_ENDORSED = " Not affiliated with or endorsed by the U.S. government."
+# What is stored already, or what another system picked, cannot be changed on this side alone.
+_ASK_FIRST = " Ask before changing what existing data, keys or other systems depend on."
+
+
 def _has(regex):
     return _prepared(lambda text: bool(re.search(regex, text)))
+
+
+def _key_size(sizes, more=""):
+    return _has((
+        r"\bgenerate_private_key\([^)]{0,80}?(?:key_size=|65537,\s*)SIZE\b|\bRSA\.generate\(SIZE\b|\brsa\.GenerateKey\([^,\n]{1,40},\s*SIZE\)|\bmodulusLength:\s*SIZE\b|\bRsaPrivateKey::new\([^,\n]{1,40},\s*SIZE\)|\bRsa::generate\(SIZE\)|"
+        r"\bdh\.generate_parameters\([^)]{0,80}?key_size=SIZE\b|\bcreateDiffieHellman\(SIZE\b"
+        + more).replace("SIZE", f"(?:{sizes})"))
+
+
+def _tls(openssl, go, node, rust):
+    """A TLS version that is asked for, the least allowed or the most."""
+    return _has(
+        rf"\bssl\.PROTOCOL_{openssl}\b|\b(?:min|max)imum_version\s*=\s*(?:ssl\.)?TLSVersion\.{openssl}\b|\bsecureProtocol:\s*[\x22\x27]{openssl}_(?:client_|server_)?method|"
+        rf"\bM(?:in|ax)Version\s*[:=]\s*tls\.Version{go}\b|"
+        rf"\b(?:m(?:in|ax)Version:|DEFAULT_M(?:IN|AX)_VERSION\s*=)\s*[\x22\x27]{node}[\x22\x27]|"
+        rf"\b(?:m(?:in|ax)_(?:tls|protocol)|set_m(?:in|ax)_proto)_version\((?:Some\()?(?:\w+::)+{rust}\b")
 
 
 CRYPTO_PATTERNS = [
     {
         "ruleName": "server_not_verified",
         "path_filter": _CODE,
-        "check": tls_not_checked,
-        "reminder": "⚠️ Security Warning: The server's certificate or SSH host key is not checked, so it can be impersonated. Trust its CA, or check the certificate or host key yourself.",
+        "check": server_not_checked,
+        "reminder": "⚠️ Security Warning: The server's certificate or SSH host key is not checked, so it can be impersonated. Trust its CA, or check the certificate yourself. For SSH, compare the key with one you already have, such as in known_hosts.",
     },
     {
         "ruleName": "timing_unsafe_compare",
@@ -622,7 +853,7 @@ CRYPTO_PATTERNS = [
         "check": _has(
             r"\b(?:DES3?|ARC[24]|Blowfish|CAST)\.new\(|\balgorithms\.(?:TripleDES|ARC4|Blowfish|IDEA|SEED|CAST5)\(|\b(?:des\.New(?:TripleDES)?|rc4\.New|blowfish\.New(?:Salted)?)Cipher\(|\b(?:Des|TdesEde[23]|Rc4|Blowfish)::new|"
             r"\bcreateCipheriv\(\s*[\x22\x27](?i:des|rc[24]|bf|blowfish)[\w-]*[\x22\x27]|\bCryptoJS\.(?:mode\.ECB\b|(?:DES|TripleDES|RC4)\.encrypt\()"),
-        "reminder": "⚠️ Security Warning: ECB, DES, Triple DES, RC2, RC4 and Blowfish are broken. Use AES-GCM or ChaCha20-Poly1305.",
+        "reminder": "⚠️ Security Warning: ECB, DES, Triple DES, RC2, RC4 and Blowfish are broken. Use AES-256-GCM.",
     },
     {
         "ruleName": "fixed_nonce",
@@ -663,15 +894,53 @@ CRYPTO_PATTERNS = [
     {
         "ruleName": "weak_key_size",
         "path_filter": _CODE,
-        "check": _has(
-            r"\bgenerate_private_key\([^)]{0,80}?(?:key_size=|65537,\s*)(?:512|768|1024)\b|\bRSA\.generate\((?:512|768|1024)\b|\brsa\.GenerateKey\([^,\n]{1,40},\s*(?:512|768|1024)\)|\bmodulusLength:\s*(?:512|768|1024)\b|\bRsaPrivateKey::new\([^,\n]{1,40},\s*(?:512|768|1024)\)|\bRsa::generate\((?:512|768|1024)\)"),
-        "reminder": "⚠️ Security Warning: RSA keys under 2048 bits can be broken. Use at least 2048 bits, or Ed25519.",
+        "check": _key_size("512|768|1024"),
+        "reminder": "⚠️ Security Warning: RSA and Diffie-Hellman keys under 2048 bits can be broken. Use at least 3072 bits.",
+    },
+    {
+        "ruleName": "short_key",
+        "path_filter": _CODE,
+        "check": _key_size("1536|2048", r"|\b(?:getDiffieHellman|createDiffieHellmanGroup)\(\s*[\x22\x27]modp(?:1|2|5|14)[\x22\x27]"),
+        "reminder": "⚠️ Security Warning: For RSA and Diffie-Hellman, use keys of at least 3072 bits, or ML-KEM-1024 and ML-DSA-87 where they are available." + _ASK_FIRST,
     },
     {
         "ruleName": "old_tls_version",
         "path_filter": _CODE,
+        "check": _tls(r"(?:SSLv[23]|TLSv1(?:_1)?)", r"(?:SSL30|TLS1[01])", r"TLSv1(?:\.1)?", r"(?:Sslv3|SSL3|TLS_1_[01]|Tlsv1[01]|TLS1(?:_1)?)"),
+        "reminder": "⚠️ Security Warning: TLS 1.1 and older have known weaknesses. Require TLS 1.3, or TLS 1.2 where the other end cannot use 1.3.",
+    },
+    {
+        "ruleName": "tls_1_2_allowed",
+        "path_filter": _CODE,
+        "check": _tls("TLSv1_2", "TLS12", r"TLSv1\.2", "(?:TLS_1_2|Tlsv12|TLS1_2)"),
+        "reminder": "⚠️ Security Warning: Require TLS 1.3. Allow TLS 1.2 only where the other end cannot use 1.3." + _ASK_FIRST,
+    },
+    {
+        "ruleName": "short_cipher_key",
+        "path_filter": _CODE,
+        "check": short_cipher_key,
+        "reminder": "⚠️ Security Warning: This AES key is shorter than 256 bits. Use AES-256-GCM." + _ASK_FIRST,
+    },
+    {
+        "ruleName": "short_signing_hash",
+        "path_filter": _CODE,
+        "check": short_signing_hash,
+        "reminder": "⚠️ Security Warning: This signature or password hash uses a hash shorter than SHA-384. Use SHA-384 or SHA-512, such as ES384 with a P-384 key, or PBKDF2 with SHA-512." + _ASK_FIRST,
+    },
+    {
+        "ruleName": "quantum_weak_key",
+        "path_filter": _CODE,
+        "check": quantum_weak_key,
+        "reminder": "⚠️ Security Warning: " + _ANNOUNCED + ", or P-384 until those are available. This key is of another kind, so consider one of those." + _ASK_FIRST + _NOT_ENDORSED,
+    },
+    {
+        "ruleName": "small_post_quantum_key",
+        "path_filter": _CODE,
         "check": _has(
-            r"\bssl\.PROTOCOL_(?:SSLv[23]|TLSv1(?:_1)?)\b|\bminimum_version\s*=\s*(?:ssl\.)?TLSVersion\.(?:SSLv3|TLSv1(?:_1)?)\b|\bMinVersion:\s*tls\.Version(?:SSL30|TLS1[01])\b|\bminVersion:\s*[\x22\x27]TLSv1(?:\.1)?[\x22\x27]|\bsecureProtocol:\s*[\x22\x27](?:SSLv[23]|TLSv1(?:_1)?)_(?:client_|server_)?method|\bmin_(?:tls|protocol)_version\((?:Some\()?(?:\w+::)+(?:Sslv3|TLS_1_[01]|Tlsv1[01])\b"),
-        "reminder": "⚠️ Security Warning: TLS 1.1 and older have known weaknesses. Require TLS 1.2 or later.",
+            r"\bmlkem\.(?:GenerateKey|NewDecapsulationKey)768\(|\b(?:mlkem|kyber)(?:512|768)\.GenerateKey|\bmldsa(?:44|65)\.(?:GenerateKey|NewKeyFromSeed|Sign)|\bslhdsa\.(?:GenerateKey|Sign)|"
+            r"\bMLKEM(?:512|768)PrivateKey\.generate\(|\bMLDSA(?:44|65)PrivateKey\.generate\(|\bml_kem_?(?:512|768)(?:\.keygen\(|::KG\b)|\bml_dsa_?(?:44|65)(?:\.|::)(?:try_)?(?:keygen|sign)|\bslh_dsa\w*\.(?:keygen|sign)\(|"
+            r"\bMlKem(?:512|768)::(?:generate|from_seed)|\bMlDsa(?:44|65)::(?:key_gen|from_seed)|"
+            r"\b(?:generateKeyPair(?:Sync)?|KeyEncapsulation|Signature)\(\s*[\x22\x27](?:(?i:ml-kem-(?:512|768)|ml-dsa-(?:44|65)|slh-dsa-[\w-]+)|Kyber\d+|Dilithium\d|SPHINCS\+[\w-]+)[\x22\x27]"),
+        "reminder": "⚠️ Security Warning: " + _ANNOUNCED + ". Prefer those to other sizes and post-quantum algorithms. Keep ML-KEM-768 where it is part of a TLS hybrid such as X25519MLKEM768." + _ASK_FIRST + _NOT_ENDORSED,
     },
 ]
