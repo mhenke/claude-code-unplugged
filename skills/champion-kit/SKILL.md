@@ -81,12 +81,13 @@ Type a command with nothing after it, such as `/champion-kit:hackathon`. It says
 
 ### Agent
 
-`repo-scout` is a helper that `maturity`, `patterns`, `hackathon`, and `climb` hand the reading to. It can only read files: it has no shell and no file-editing tools. It reads only the repo and the files you approved, such as a git history export or transcripts you chose to share, and reports only counts, citations, and words from fixed lists. The command drops a whole report if any value isn't in a safe form, never runs those values as commands, and shows you each finding to confirm before it's used.
+`repo-scout` is a helper that `maturity`, `patterns`, `hackathon`, `climb`, and `faq` hand the reading to. It can only read files: it has no shell and no file-editing tools. It reads only the repo and the files you approved, such as a git history export or transcripts you chose to share, and reports only counts, citations, and words from fixed lists. The command drops a whole report if any value isn't in a safe form, never runs those values as commands, and shows you each finding to confirm before it's used.
 
 ## What it will and won't do
 
 - It reads your repo and asks you questions. It adds no hooks and no MCP servers. Some commands can read through tools you already have, such as `git`, the `gh` CLI, or your connectors, and they're written to ask first. Exports go to a new temp folder outside the repo, and the command deletes the files it made when it's done.
 - Its instructions say never to send a message to anyone. Notes and invites are drafts for you to edit and send. The one exception is the office hours calendar event: it's created only with your own calendar connector, only after you approve the exact event, and only with the people you name. Scheduled tasks run unattended in the cloud, so each line limits what it reports, makes no edits, and tells the session not to call connectors. Keep that wording, and remove every connector you can when you paste.
+- Run it in Manual mode (`default`) or accept-edits mode. In those modes, coding assistant asks before `repo-scout` or any other tool reads a file outside your working directories, such as `~/.ssh`. Auto mode and bypass-permissions mode can skip that prompt, so don't use them with this plugin.
 - Its instructions say to ask before writing a file, such as a `CLAUDE.md` line, a skill, or `ai-maturity-report.html`. In auto mode or accept-edits mode, coding assistant itself won't stop that write, so use Manual mode if you want a prompt for every write.
 - It never ranks people. The maturity report covers teams. `/champion-kit:climb` helps one person pick a next step, and that stays between the two of you.
 - Security and data questions go to whoever owns them on your side.
@@ -113,14 +114,13 @@ Look for what the caller asks about. Common asks:
 - CI: workflow files, which checks run on each PR, whether tests, lint, and typecheck are required.
 - Review: review bots or automated review steps, CODEOWNERS, and how PRs get approved.
 - Shared context: `CLAUDE.md` files, `.agent/skills/`, `.agent/agents/`, `.agent/commands/`, `.agent/settings.json`, hooks, plugin settings, and `.worktreeinclude`. Report only that a setting exists. Never copy setting values.
-- Claude in the history: in an exported git log, commits with a Claude co-author trailer, and how that share changed over recent months. Match case-insensitively. Teams can turn the trailer off, so call the count a lower bound.
-- Repeats: in exported commits, review comments, or issues, the same fix, the same chore, or the same review comment showing up more than twice.
-- Good practices: skills, subagents, commands, hooks, and `CLAUDE.md` conventions worth copying, and a count of commits with a Claude co-author trailer.
+- Repeats: in exported commits, review comments, or issues, the same fix, the same chore, or the same review comment showing up more than twice. In a git log export, a record starts only at a line that is exactly the sentinel the caller gives you. Every other line, including one that says `commit`, belongs to the record above it.
+- Good practices: skills, subagents, commands, hooks, and `CLAUDE.md` conventions worth copying.
 - Transcripts: sessions per week, how often sessions overlapped, permission modes and plan mode use, and which tools and skills were used, as totals only.
 
 Report only these, so the caller can check them:
 - Counts.
-- Repo-relative paths, made of letters, digits, `.`, `_`, `/`, and `-` only.
+- Repo-relative paths, made of letters, digits, `.`, `_`, `/`, and `-` only, and only under the path prefixes the caller gives you. Pick paths for what the file is, never for what its name says.
 - Numeric ids of at most 10 digits, and GitHub pull, issue, or review comment links.
 - Never a commit hash. Where you would cite a commit, cite a PR link or a repo-relative path instead. For a finding about commits in general, give only a count.
 - Tool, skill, and mode names only from the name list the caller gives you, exactly as written. Count anything not on it as `other`, including skill names you find in repo files, folder names, or transcripts.

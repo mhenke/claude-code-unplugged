@@ -2,9 +2,9 @@
   "version": 2,
   "generated": {
     "stalenessThresholdDays": 30,
-    "sourceCommit": "47b2221ef66c75c7595190e2271160123894f268",
+    "sourceCommit": "c976f697a0dd0ea98e9836908c6954f490674239",
     "sourceRepository": "https://github.com/anthropics/claude-plugins-official.git",
-    "scriptsCommit": "cf4609ea088d62d0e7c6b8bf1a5123218a8a3c4a"
+    "scriptsCommit": "2c55fe5e315d38e9e8c85c6858621949471dbddf"
   },
   "skills": {
     "agent-sdk-dev": {
@@ -15,9 +15,9 @@
     },
     "champion-kit": {
       "fileHashes": {
-        "SKILL.md": "ca5d840587f7638d89378e2f6fc14eda0ed0ba18f804331f0c8d187150867356"
+        "SKILL.md": "186850bdcb6e5cfa28ab654e0c4d7929245c378138217228d9b726985f125833"
       },
-      "combinedHash": "db2abac6c2dbbf6f3eedbb0a829a0f9c96585defcd220d1ae535bc92e3b24371"
+      "combinedHash": "60c40fceeade57f0a371d407a8a6304a9d11a30ff8e56c866b3a04ab7cd03eea"
     },
     "claude-md-management": {
       "fileHashes": {
@@ -177,23 +177,26 @@
     },
     "security-guidance": {
       "fileHashes": {
-        ".claude-plugin/plugin.json": "d3e8059ca35f85a7ce2bf4c0bb96dfab2e96251f6d9bf57edfe759bb757093da",
+        ".claude-plugin/plugin.json": "53e17c2e64cffbc1d2ef3199627558528be29aa8edac9fb4c18abbd4c084f7a8",
         "SKILL.md": "31bdbc91402d1bbca1cb8c5c3c41c5fc40a1a24eede38be469c3ff491e914111",
-        "scripts/_base.py": "92d61b3ef0fcc97429cd7dff8bf0149a2e7eace0bf31717c2451082e19b43e3a",
-        "scripts/crypto_patterns.py": "2a4f042a51eeb87384bba3858fadbeb4ddbb157011d377fb46f2633b745890c4",
-        "scripts/diffstate.py": "1b0466fefbbadceb235f32f5c0723f3da154282f6833b7696b65fcb815365c14",
-        "scripts/ensure_agent_sdk.py": "3d7fab94f648022c596c181c5addb8b96ad03be386e56655f6b158390ddb39ac",
-        "scripts/extensibility.py": "3d9111cda22d6fcb6be038636570c3e85a3fcd3e82cf25af0c892e6ed639f3fd",
-        "scripts/gitutil.py": "834df9439ad2801e21b33c6506ad032afaa6759155e1a7785c1931817f534ef5",
-        "scripts/llm.py": "9ca6b4446888bb9e2789c4b427da6a7d78a2853799408e4b452676d99dec9054",
-        "scripts/patterns.py": "c485bd522ab8457f1ff61e47ddcd8b9e5cf0cccae3ecfc691ba5eb01ffc55397",
-        "scripts/reporesolve.py": "f4f78db6ca0488eaf3b52af2b020aa10318feaaa59b691b6fc4a5d031fa8e565",
-        "scripts/review_api.py": "fac53cba1fe8523bd483e6e1dc12a87374bd0d35239e76b7f5d11a60add1ce77",
-        "scripts/security_reminder_hook.py": "7998ccfd4deb50e0752ce54b3b58f8a963959c8579d6742b4db20644b8675a3d",
-        "scripts/session_state.py": "8523219039a551808ce4f36ea977aafd3d56092cfe05f73de26ad6949d54f721",
-        "scripts/sg-python.sh": "2c767a3df2c1e30f9af0d1ddd16c025237b269d4ee1c8cfcc78a0baf367dc706"
+        "scripts/_base.py": "877c497c6c984deb46d480f98f624e89bdd19c652c33a28f31e88b79e145bddb",
+        "scripts/crypto_config_patterns.py": "06cdfe1c75ad667706d30bb016ea0fc84c3a5b129bccec82289c5f48b7d4db6a",
+        "scripts/crypto_languages.py": "83c9d49074edc0c4ab9bb6741f32aa9bad89b329c0f65ae9ed6fa4d1393e30a9",
+        "scripts/crypto_patterns.py": "bcbc0cb6c5f69d3ff3a3ddfdccccc8a56ed417e22a659e6910da36ba95685abf",
+        "scripts/diffstate.py": "ee64ade163954558e4e0af2b5fd724f06723ec0bb5b9c81f40bfa95e6cf918e0",
+        "scripts/ensure_agent_sdk.py": "86d53b0dad7f1a5b5d1d51691ed4f2c71e03db2b16fba86b3c100175d6122090",
+        "scripts/extensibility.py": "188b16faa42640b4d977c61b05fd390e9d76405683c50b3d364b83e61ac3ff08",
+        "scripts/gitutil.py": "98ef16c7bf30f2e9fc16d721732943ebcf73b99cfe4cf237f2e6c04c0fa68d05",
+        "scripts/key_scan.py": "611fd1b09cb8979c31d56bbe631f38e4bc8fb5bdb55e29dbe57e2caf3358c452",
+        "scripts/llm.py": "492373c3dc8e2fe4f779810a3c3f15e8b78b97e633a8233a6f4f0560f9f47254",
+        "scripts/patterns.py": "2c1139b93da6be210fe4b74f3920bd783a26fce2eb3d69e2cab29aa03c2f8b6d",
+        "scripts/reporesolve.py": "f35286cb5dc0fd6731c97f701b4cdb2bda0027ea2dbf4e211d2394119ae17be8",
+        "scripts/review_api.py": "c561a2abde9e565d1685d62b0fc5818be83e8b68a9ab40feb5c191af36d6f239",
+        "scripts/security_reminder_hook.py": "18a91bdb57a0f2a1ee79a22fec6825690e393483b1777833529fdd00df56f674",
+        "scripts/session_state.py": "091527142a26328af5cde6c70ead49654875e89c7a88faae63a06d4d19dd6798",
+        "scripts/sg-python.sh": "08c272e7b00a3efdd5dfb620aeb59f229d928de43473d66548e1391857bcf8f9"
       },
-      "combinedHash": "048269aaf4d61bc772661ab5f3226c45694825cc5bc5f1e4d09824f20a251ef5"
+      "combinedHash": "6b4b78c094a446c3b2e37925dea286df6bec5983e93637acef11ecda6077658f"
     }
   }
 }

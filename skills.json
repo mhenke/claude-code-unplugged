@@ -14,7 +14,7 @@
       "description": "Champion workflows for hackathons, office hours, adoption steps, and maturity reports",
       "path": "skills/champion-kit",
       "version": "0.1.0",
-      "bodyLength": 10933
+      "bodyLength": 11256
     },
     {
       "name": "claude-md-management",
@@ -130,8 +130,8 @@
     }
   ],
   "provenance": {
-    "sourceCommit": "47b2221ef66c75c7595190e2271160123894f268",
     "sourceRepository": "https://github.com/anthropics/claude-plugins-official.git",
-    "scriptsCommit": "cf4609ea088d62d0e7c6b8bf1a5123218a8a3c4a"
+    "sourceCommit": "c976f697a0dd0ea98e9836908c6954f490674239",
+    "scriptsCommit": "2c55fe5e315d38e9e8c85c6858621949471dbddf"
   }
 }
