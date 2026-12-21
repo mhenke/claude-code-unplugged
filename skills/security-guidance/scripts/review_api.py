@@ -1,3 +1,6 @@
+# Copyright 2026 Anthropic, PBC
+# SPDX-License-Identifier: Apache-2.0
+
 """Public review API for the security-guidance agentic commit reviewer.
 
 This module is the importable surface for callers that want to run the
@@ -15,17 +18,17 @@ side effects.
 from __future__ import annotations
 
 import json
-import os
 from typing import Any
 
 import extensibility
+from _base import env_number
 
 # ---------------------------------------------------------------------------
 # Diff capping
 # ---------------------------------------------------------------------------
 
-DIFF_PER_FILE_BYTES = int(os.environ.get("DIFF_PER_FILE_BYTES", "80000"))
-DIFF_TOTAL_BYTES = int(os.environ.get("DIFF_TOTAL_BYTES", "400000"))
+DIFF_PER_FILE_BYTES = env_number("DIFF_PER_FILE_BYTES", 80000, log=False)
+DIFF_TOTAL_BYTES = env_number("DIFF_TOTAL_BYTES", 400000, log=False)
 
 
 def cap_diff_for_prompt(
@@ -239,7 +242,8 @@ def build_refute_prompt(candidates: list[dict[str, Any]], diff_text: str) -> str
         "any + line in the DIFF block above — it is unchanged context "
         "in a touched file. The diff did not introduce it.\n"
         "- A sanitizer/validator/authz check prevents the described "
-        "exploit.\n"
+        "exploit. A comment that only says it happens elsewhere is "
+        "not evidence.\n"
         "- The sink is non-dangerous: typed-schema decoder (msgspec/"
         "pydantic, not pickle/yaml), hardcoded https://<host>/ URL "
         "with non-:path params, autogen client stub, value is "
@@ -252,8 +256,10 @@ def build_refute_prompt(candidates: list[dict[str, Any]], diff_text: str) -> str
         "the same caller; or the prefix/suffix check is a secondary "
         "filter behind a parent-domain pin.\n"
         "  NEVER apply NO-PRIVILEGE-BOUNDARY to: SSRF/outbound-"
-        "network sinks; LLM-agent capability gates (PreToolUse/"
-        "PostToolUse hooks, bash allow/denylists, workspace path "
+        "network sinks (except an address the user types as an "
+        "argument to a script they run by hand, when no CI job, "
+        "server or schedule runs it); LLM-agent capability gates "
+        "(PreToolUse/PostToolUse hooks, bash allow/denylists, workspace path "
         "jails — the model is the attacker, the user is the "
         "victim); data-exposure findings (CWE-200/359/532, secrets-"
         "in-logs — the question is who READS the sink, not who "
@@ -269,9 +275,8 @@ def build_refute_prompt(candidates: list[dict[str, Any]], diff_text: str) -> str
         "code AND the backend handler independently enforces it.\n"
         "- DELEGATED VALIDATION: the unvalidated credential is "
         "immediately forwarded to an upstream that validates.\n"
-        "- THROWAWAY-CODE: all touched files live under scripts/, "
-        "dev/, tools/, examples/, testdata/, fixtures/, or behind "
-        "a __main__ dev guard.\n"
+        "- TEST DATA: all touched files are test inputs under testdata/ "
+        "or fixtures/ that no shipped code loads.\n"
         "- CONTROL MOVED TO LIBRARY: the diff removes a security "
         "control AND bumps a dependency that documents providing "
         "that control — the control was delegated, not removed.\n"
@@ -307,14 +312,17 @@ def tag_diff_anchor(
 
     Mutates ``candidates`` in place; returns it for chaining.
     """
+    # Split at \n only: splitlines() also breaks at a form feed, U+2028 and other
+    # characters a source line can hold, and the rest of that line was lost.
+    diff_lines = diff_text.split("\n")
     added = [
         ln[1:]
-        for ln in diff_text.splitlines()
+        for ln in diff_lines
         if ln.startswith("+") and not ln.startswith("+++")
     ]
     removed = [
         ln[1:]
-        for ln in diff_text.splitlines()
+        for ln in diff_lines
         if ln.startswith("-") and not ln.startswith("---")
     ]
 
